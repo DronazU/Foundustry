@@ -12,9 +12,14 @@ public class Ore extends Floor {
     public int amount;
 
     public Ore(String name) {
+        this(name, true);
+    }
+
+    public Ore(String name, boolean register) {
         super(name);
         region = Atlas.find(name);
-        Vars.ores.add(this);
+
+        if (register) Vars.ores.add(this);
     }
 
     public boolean isDepleted() {

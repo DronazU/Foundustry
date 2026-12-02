@@ -39,15 +39,13 @@ public class Blocks {
         sandWater = new Floor("sand-water");
 
         oreCoal = new Ore("ore-coal") {{
-            itemDrop = Items.coal;
+           itemDrop = Items.coal;
         }};
-
         oreIron = new Ore("ore-iron") {{
-            itemDrop = Items.unrefinedIron;
+           itemDrop = Items.unrefinedIron;
         }};
-
         oreCopper = new Ore("ore-copper") {{
-            itemDrop = Items.unrefinedCopper;
+           itemDrop = Items.unrefinedCopper;
         }};
         // Environment endregion
 

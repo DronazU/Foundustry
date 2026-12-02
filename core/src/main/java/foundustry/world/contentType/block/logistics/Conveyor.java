@@ -1,4 +1,3 @@
-
 package foundustry.world.contentType.block.logistics;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -11,7 +10,6 @@ public class Conveyor extends LogisticBlock {
 
     private Animation<TextureRegion> animation;
     private float animationTime;
-
     public float speed;
 
     public Conveyor(String name) {

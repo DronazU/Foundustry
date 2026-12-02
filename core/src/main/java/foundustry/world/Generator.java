@@ -1,9 +1,7 @@
-
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 import foundustry.core.Vars;
 import foundustry.graphics.Atlas;
@@ -21,9 +19,11 @@ public class Generator {
     public float scale = 0.01f;
     public float seed;
 
-    private static final float ORE_SCALE = 0.04f;
-    private static final float ORE_TYPE_SCALE = 0.025f;
-    private static final float ORE_THRESHOLD = 0.55f;
+    private static final int ORE_SPACING = 80;
+    private static final int ORE_CENTER_OFFSET = 14;
+    private static final int ORE_RADIUS = 12;
+    private static final int ORE_RADIUS_VARIATION = 2;
+
     private static final int ORE_BASE_AMOUNT = 400;
     private static final int ORE_AMOUNT_VARIATION = 900;
 
@@ -86,36 +86,71 @@ public class Generator {
             return null;
         }
 
-        float oreNoise = noise(
-                worldX * ORE_SCALE + seed,
-                worldY * ORE_SCALE + seed
+        int cellX = Math.floorDiv(worldX, ORE_SPACING);
+        int cellY = Math.floorDiv(worldY, ORE_SPACING);
+
+        for (int x = cellX - 1; x <= cellX + 1; x++) {
+            for (int y = cellY - 1; y <= cellY + 1; y++) {
+                Ore ore = generateVeinOre(worldX, worldY, x, y);
+
+                if (ore != null) return ore;
+            }
+        }
+
+        return null;
+    }
+
+    private Ore generateVeinOre(int worldX, int worldY, int cellX, int cellY) {
+        float centerX = cellX * ORE_SPACING
+                + random(cellX, cellY, 1) * ORE_CENTER_OFFSET * 2f
+                - ORE_CENTER_OFFSET;
+
+        float centerY = cellY * ORE_SPACING
+                + random(cellX, cellY, 2) * ORE_CENTER_OFFSET * 2f
+                - ORE_CENTER_OFFSET;
+
+        float radius = ORE_RADIUS
+                + random(cellX, cellY, 3) * ORE_RADIUS_VARIATION;
+
+        float dx = worldX - centerX;
+        float dy = worldY - centerY;
+
+        float angle = random(cellX, cellY, 5) * (float) (Math.PI * 2f);
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+
+        float rotatedX = dx * cos - dy * sin;
+        float rotatedY = dx * sin + dy * cos;
+
+        float stretch = 0.75f + random(cellX, cellY, 6) * 0.5f;
+
+        float distance = (float) Math.sqrt(
+                rotatedX * rotatedX / (stretch * stretch)
+                        + rotatedY * rotatedY * stretch * stretch
         );
 
-        if (Math.abs(oreNoise) <= ORE_THRESHOLD) return null;
-
-        float typeNoise = noise(
-                worldX * ORE_TYPE_SCALE + seed + 137.5f,
-                worldY * ORE_TYPE_SCALE + seed - 251.3f
+        float edgeNoise = noise(
+                worldX * 0.08f + cellX * 17f + seed,
+                worldY * 0.08f + cellY * 17f + seed
         );
 
-        int oreIndex = MathUtils.clamp(
-                (int) ((typeNoise + 1f) * 0.5f * Vars.ores.size),
-                0,
-                Vars.ores.size - 1
+        float adjustedRadius = radius * (1f + edgeNoise * 0.18f);
+
+        if (distance > adjustedRadius) return null;
+
+        int oreIndex = (int) Math.floorMod(
+                hash(cellX, cellY, 4),
+                Vars.ores.size
         );
 
         Ore template = Vars.ores.get(oreIndex);
 
-        float strength = (Math.abs(oreNoise) - ORE_THRESHOLD)
-                / (1f - ORE_THRESHOLD);
+        float strength = 1f - distance / adjustedRadius;
 
-        int amount = MathUtils.clamp(
-                MathUtils.round(ORE_BASE_AMOUNT + strength * ORE_AMOUNT_VARIATION),
-                1,
-                ORE_BASE_AMOUNT + ORE_AMOUNT_VARIATION
-        );
+        int amount = ORE_BASE_AMOUNT
+                + Math.round(strength * ORE_AMOUNT_VARIATION);
 
-        Ore ore = new Ore(template.name);
+        Ore ore = new Ore(template.name, false);
         ore.itemDrop = template.itemDrop;
         ore.amount = amount;
         ore.region = getOreRegion(template, worldX, worldY);
@@ -145,6 +180,7 @@ public class Generator {
             Array<TextureAtlas.AtlasRegion> regions = Atlas.findRegions(ore.name);
             oreVariants.put(ore.name, toSortedVariants(regions));
         }
+
         variantsLoaded = true;
     }
 
@@ -165,5 +201,21 @@ public class Generator {
         });
 
         return variants;
+    }
+
+    private float random(int x, int y, int salt) {
+        return (hash(x, y, salt) & 0xFFFFFFL) / (float) 0x1000000;
+    }
+
+    private long hash(int x, int y, int salt) {
+        long value = x * 341873128712L
+                + y * 132897987541L
+                + Float.floatToIntBits(seed)
+                + salt * 42317861L;
+
+        value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+        value = (value ^ (value >>> 27)) * 0x94D049BB133111EBL;
+
+        return value ^ (value >>> 31);
     }
 }
