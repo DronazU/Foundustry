@@ -43,8 +43,8 @@ public class Game {
         Init.init();
         GameFiles.init();
 
-        Blocks.load();
         Items.load();
+        Blocks.load();
         Recipes.load();
         UnitTypes.load();
 

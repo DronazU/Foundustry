@@ -182,11 +182,8 @@ public class Tile {
         }
     }
 
-    public void updateBuilding(float delta) {
-        if (!isBuildingAnchor()) {
-            return;
-        }
-
-        build.update(delta);
+    public void updateBuilding(World world, float delta) {
+        if (!isBuildingAnchor()) return;
+        build.update(world, delta);
     }
 }

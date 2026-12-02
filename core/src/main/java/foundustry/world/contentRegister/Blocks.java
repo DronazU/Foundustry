@@ -12,6 +12,7 @@ import foundustry.world.contentType.NothingBlock;
 import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.logistics.Unloader;
+import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 
 public class Blocks {
@@ -24,7 +25,7 @@ public class Blocks {
     conveyor, cornerConveyor, unloader,
 
     /** production */
-    stoneFurnace
+    stoneFurnace, solidFuelDrill
     ;
 
     public static void load() {
@@ -65,6 +66,11 @@ public class Blocks {
         // Production region
         stoneFurnace = new GenericCrafter("stone-furnace", ProductionType.FURNACE) {{
            size = 2;
+        }};
+        solidFuelDrill = new Drill("solid-fuel-drill") {{
+           drillSpeed = 0.45f;
+           size = 3;
+           fuelConsumption = 120f;
         }};
         // Production endregion
 

@@ -1,13 +1,17 @@
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Array;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
 import foundustry.types.recipe.Recipe;
+import foundustry.world.contentType.block.environment.Ore;
+import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class Building {
@@ -30,6 +34,8 @@ public class Building {
     public Recipe currentRecipe;
     public float craftProgress;
     public boolean isCrafting;
+
+    public float drillProgress;
 
     public Building(Block block, int tileX, int tileY, int rotation, boolean flipX) {
         this.block = block;
@@ -68,7 +74,14 @@ public class Building {
         return true;
     }
 
-    public void update(float delta) {
+    public void update(World world, float delta) {
+        if (delta <= 0f) return;
+
+        if (block instanceof Drill drill) {
+            updateDrill(world, drill, delta);
+            return;
+        }
+
         if (block instanceof GenericCrafter && currentRecipe == null) {
             animationTime += delta;
             return;
@@ -76,12 +89,12 @@ public class Building {
 
         if (!(block instanceof GenericCrafter)
                 || currentRecipe == null
-                || currentRecipe.craftTime <= 0f
-                || delta <= 0f) {
+                || currentRecipe.craftTime <= 0f) {
             return;
         }
 
         delta = updateFuel(delta);
+
         if (delta <= 0f) return;
 
         while (delta > 0f) {
@@ -89,6 +102,7 @@ public class Building {
                 if (!inputInventory.removeAll(currentRecipe.inputs)) {
                     return;
                 }
+
                 isCrafting = true;
             }
 
@@ -174,5 +188,57 @@ public class Building {
         }
 
         return result;
+    }
+
+    private void updateDrill(World world, Drill drill, float delta) {
+        if (drill.drillSpeed <= 0f) return;
+
+        float productionDelta = updateFuel(delta);
+
+        if (productionDelta <= 0f) return;
+
+        drillProgress += productionDelta * drill.drillSpeed;
+
+        while (drillProgress >= 1f) {
+            if (!mineOre(world)) {
+                drillProgress = 0f;
+                return;
+            }
+
+            drillProgress -= 1f;
+        }
+
+        animationTime += productionDelta;
+    }
+
+    private boolean mineOre(World world) {
+        Map<Item, Integer> oreCounts = new LinkedHashMap<>();
+        Array<Ore> availableOres = new Array<>();
+
+        for (int x = 0; x < getSize(); x++) {
+            for (int y = 0; y < getSize(); y++) {
+                Tile tile = world.getTile(tileX + x, tileY + y);
+
+                if (tile == null || tile.ore == null) continue;
+                if (tile.ore.isDepleted() || tile.ore.itemDrop == null) continue;
+
+                availableOres.add(tile.ore);
+
+                Item item = tile.ore.itemDrop;
+                oreCounts.put(item, oreCounts.getOrDefault(item, 0) + 1);
+            }
+        }
+
+        if (availableOres.size == 0) return false;
+
+        Ore selectedOre = availableOres.random();
+
+        int extracted = selectedOre.extract(1);
+
+        if (extracted <= 0) return false;
+
+        outputInventory.add(selectedOre.itemDrop, extracted);
+
+        return true;
     }
 }

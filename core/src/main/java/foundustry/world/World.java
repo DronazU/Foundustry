@@ -15,12 +15,11 @@ public class World {
     private final SaveManager saveManager;
     private final String worldId;
 
-    private final TileAction updateBuildingAction = tile -> tile.updateBuilding(Time.delta);
+    private final TileAction updateBuildingAction = tile -> tile.updateBuilding(this, Time.delta);
 
     private final Map<Long, Chunk> chunks = new HashMap<>();
 
-    private final TileAction updateConveyorAction =
-            tile -> tile.updateConveyor(this, Time.delta);
+    private final TileAction updateConveyorAction = tile -> tile.updateConveyor(this, Time.delta);
 
     public World(float seed, String worldId, SaveManager saveManager) {
         generator = new Generator();
