@@ -1,17 +1,14 @@
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.utils.Array;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
 import foundustry.types.recipe.Recipe;
-import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class Building {
@@ -35,7 +32,7 @@ public class Building {
     public float craftProgress;
     public boolean isCrafting;
 
-    public float drillProgress;
+    public Object blockData;
 
     public Building(Block block, int tileX, int tileY, int rotation, boolean flipX) {
         this.block = block;
@@ -78,7 +75,7 @@ public class Building {
         if (delta <= 0f) return;
 
         if (block instanceof Drill drill) {
-            updateDrill(world, drill, delta);
+            drill.update(this, world, delta);
             return;
         }
 
@@ -129,6 +126,7 @@ public class Building {
         if (block instanceof GenericCrafter crafter) {
             return crafter.getWorkingRegion(animationTime);
         }
+
         return block.getRegion();
     }
 
@@ -171,7 +169,7 @@ public class Building {
         return false;
     }
 
-    private float updateFuel(float delta) {
+    public float updateFuel(float delta) {
         if (block.fuelConsumption <= 0f) return delta;
         if (delta <= 0f) return 0f;
 
@@ -205,72 +203,5 @@ public class Building {
         }
 
         return productionTime;
-    }
-
-    private void updateDrill(World world, Drill drill, float delta) {
-        if (drill.drillSpeed <= 0f) return;
-
-        if (!hasOre(world)) {
-            drillProgress = 0f;
-            return;
-        }
-
-        float productionDelta = updateFuel(delta);
-
-        if (productionDelta <= 0f) return;
-
-        drillProgress += productionDelta * drill.drillSpeed;
-        animationTime += productionDelta;
-
-        while (drillProgress >= 1f) {
-            if (!mineOre(world)) {
-                drillProgress = 0f;
-                return;
-            }
-
-            drillProgress -= 1f;
-        }
-    }
-
-    private boolean mineOre(World world) {
-        Array<Ore> availableOres = new Array<>();
-
-        for (int x = 0; x < getSize(); x++) {
-            for (int y = 0; y < getSize(); y++) {
-                Tile tile = world.getTile(tileX + x, tileY + y);
-
-                if (tile == null || tile.ore == null) continue;
-                if (tile.ore.isDepleted() || tile.ore.itemDrop == null) continue;
-
-                availableOres.add(tile.ore);
-            }
-        }
-
-        if (availableOres.size == 0) return false;
-
-        Ore selectedOre = availableOres.random();
-
-        int extracted = selectedOre.extract(1);
-
-        if (extracted <= 0) return false;
-
-        outputInventory.add(selectedOre.itemDrop, extracted);
-
-        return true;
-    }
-
-    private boolean hasOre(World world) {
-        for (int x = 0; x < getSize(); x++) {
-            for (int y = 0; y < getSize(); y++) {
-                Tile tile = world.getTile(tileX + x, tileY + y);
-
-                if (tile == null || tile.ore == null) continue;
-                if (tile.ore.isDepleted() || tile.ore.itemDrop == null) continue;
-
-                return true;
-            }
-        }
-
-        return false;
     }
 }

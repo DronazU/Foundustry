@@ -14,7 +14,7 @@ public class Items {
             /** materials region */
             copperIngot, ironIngot,
             /** items */
-            conveyor, cornerConveyor, unloader, stoneFurnace
+            conveyor, cornerConveyor, unloader, stoneFurnace, solidFuelDrill
                     ;
 
     public static void load() {
@@ -77,6 +77,13 @@ public class Items {
         stoneFurnace = new Item("stone-furnace") {{
             requirements.with(stone, 5);
             craftTime = 1f;
+        }};
+
+        solidFuelDrill = new Item("solid-fuel-drill") {{
+            requirements
+                    .with(stone, 5)
+                    .with(unrefinedIron, 9);
+            craftTime = 10f;
         }};
         // items endregion
 
