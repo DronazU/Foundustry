@@ -71,6 +71,7 @@ public class Blocks {
            drillSpeed = 0.45f;
            size = 3;
            fuelConsumption = 120f;
+           category = Category.PRODUCTION;
         }};
         // Production endregion
 

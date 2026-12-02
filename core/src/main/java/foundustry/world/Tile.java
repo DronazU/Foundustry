@@ -12,6 +12,7 @@ import foundustry.types.item.Item;
 import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.logistics.ConveyorItem;
+import foundustry.world.contentType.block.production.Drill;
 
 public class Tile {
     public static final int MAX_CONVEYOR_ITEMS = 4;
@@ -141,16 +142,27 @@ public class Tile {
 
         float size = Vars.tileSize * build.getSize();
 
-        DrawBlock.drawBlock(
-                batch,
-                build.getDrawRegion(),
-                x,
-                y,
-                build.rotation,
-                build.flipX,
-                1f,
-                size
-        );
+        if (build.block instanceof Drill drill) {
+            DrawBlock.drawDrill(
+                    batch,
+                    drill,
+                    build,
+                    x,
+                    y,
+                    size
+            );
+        } else {
+            DrawBlock.drawBlock(
+                    batch,
+                    build.getDrawRegion(),
+                    x,
+                    y,
+                    build.rotation,
+                    build.flipX,
+                    1f,
+                    size
+            );
+        }
     }
 
     public void drawConveyorItems(SpriteBatch batch) {

@@ -99,6 +99,7 @@ public class Items {
         cornerConveyor.placeableBlock = Blocks.cornerConveyor;
         unloader.placeableBlock = Blocks.unloader;
         stoneFurnace.placeableBlock = Blocks.stoneFurnace;
+        solidFuelDrill.placeableBlock = Blocks.solidFuelDrill;
     }
 
     public static Item getByBlock(Block block) {

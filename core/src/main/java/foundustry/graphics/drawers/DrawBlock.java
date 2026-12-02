@@ -1,4 +1,3 @@
-
 package foundustry.graphics.drawers;
 
 import com.badlogic.gdx.graphics.Color;
@@ -6,8 +5,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import foundustry.core.Vars;
 import foundustry.types.Block;
+import foundustry.world.Building;
 import foundustry.world.TileAction;
 import foundustry.world.World;
+import foundustry.world.contentType.block.production.Drill;
 
 public class DrawBlock extends Drawer {
 
@@ -56,7 +57,6 @@ public class DrawBlock extends Drawer {
         }
     }
 
-
     public static void drawBlock(
             SpriteBatch batch,
             Block block,
@@ -91,6 +91,28 @@ public class DrawBlock extends Drawer {
             float alpha,
             float size
     ) {
+        drawBlock(
+                batch,
+                region,
+                x,
+                y,
+                (float) rotation,
+                flipX,
+                alpha,
+                size
+        );
+    }
+
+    public static void drawBlock(
+            SpriteBatch batch,
+            TextureRegion region,
+            float x,
+            float y,
+            float rotation,
+            boolean flipX,
+            float alpha,
+            float size
+    ) {
         if (region == null) return;
 
         previousColor.set(batch.getColor());
@@ -119,7 +141,6 @@ public class DrawBlock extends Drawer {
             batch.setColor(previousColor);
         }
     }
-
 
     private void drawPreview(
             SpriteBatch batch,
@@ -160,5 +181,47 @@ public class DrawBlock extends Drawer {
         } finally {
             batch.setColor(previousColor);
         }
+    }
+
+    public static void drawDrill(
+            SpriteBatch batch,
+            Drill drill,
+            Building building,
+            float x,
+            float y,
+            float size
+    ) {
+        drawBlock(
+                batch,
+                drill.baseRegion,
+                x,
+                y,
+                building.rotation,
+                building.flipX,
+                1f,
+                size
+        );
+
+        drawBlock(
+                batch,
+                drill.rotatorRegion,
+                x,
+                y,
+                building.rotation + drill.getRotatorRotation(building),
+                building.flipX,
+                1f,
+                size
+        );
+
+        drawBlock(
+                batch,
+                drill.topRegion,
+                x,
+                y,
+                building.rotation,
+                building.flipX,
+                1f,
+                size
+        );
     }
 }

@@ -160,13 +160,18 @@ public class Building {
         currentFuel = null;
         fuelEnergy = 0f;
 
-        for (Map.Entry<Item, Integer> entry : fuelInventory.getItems().entrySet()) {
-            if (loadFuel(entry.getKey())) {
-                return true;
+        Item fuelItem = null;
+
+        for (Item item : fuelInventory.getItems().keySet()) {
+            if (item.flammability > 0f && item.fuelEnergy > 0f) {
+                fuelItem = item;
+                break;
             }
         }
 
-        return false;
+        if (fuelItem == null) return false;
+
+        return loadFuel(fuelItem);
     }
 
     public float updateFuel(float delta) {
@@ -204,4 +209,5 @@ public class Building {
 
         return productionTime;
     }
+
 }
