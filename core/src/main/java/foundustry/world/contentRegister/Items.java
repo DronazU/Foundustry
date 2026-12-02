@@ -9,7 +9,7 @@ import foundustry.types.item.Item;
 public class Items {
     public static Item
             /** environment */
-            unrefinedCopper, unrefinedIron, stone,
+            unrefinedCopper, unrefinedIron, stone, coal,
             /** materials region */
             copperIngot, ironIngot,
             /** items */
@@ -27,6 +27,10 @@ public class Items {
         }};
 
         stone = new Item("item-stone") {{
+            inventoryCraftable = false;
+        }};
+
+        coal = new Item("coal") {{
             inventoryCraftable = false;
         }};
 

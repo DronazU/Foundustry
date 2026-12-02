@@ -1,3 +1,4 @@
+
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
@@ -7,9 +8,12 @@ import com.badlogic.gdx.utils.Array;
 import foundustry.core.Vars;
 import foundustry.graphics.Atlas;
 import foundustry.types.Block;
-import foundustry.types.item.Item;
 import foundustry.world.contentRegister.Blocks;
-import foundustry.world.contentRegister.Items;
+import foundustry.world.contentType.block.environment.Ore;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import static foundustry.world.SimplexNoise.noise;
 
@@ -17,17 +21,14 @@ public class Generator {
     public float scale = 0.01f;
     public float seed;
 
-    /** Масштаб шума залежей: чем меньше, тем крупнее залежи. */
-    private static final float ORE_SCALE = 0.05f;
-    /** Порог появления руды по модулю шума. Между -T и +T руды нет. */
-    private static final float ORE_THRESHOLD = 0.45f;
-    /** Минимальный запас руды в клетке залежи. */
-    private static final int ORE_BASE_AMOUNT = 300;
-    /** Доп. изменение запаса в зависимости от шума. */
-    private static final int ORE_AMOUNT_VARIATION = 700;
+    private static final float ORE_SCALE = 0.04f;
+    private static final float ORE_TYPE_SCALE = 0.025f;
+    private static final float ORE_THRESHOLD = 0.55f;
+    private static final int ORE_BASE_AMOUNT = 400;
+    private static final int ORE_AMOUNT_VARIATION = 900;
 
-    private TextureRegion[] ironVariants;
-    private TextureRegion[] copperVariants;
+    private final Map<String, TextureRegion[]> oreVariants = new HashMap<>();
+    private boolean variantsLoaded;
 
     public Chunk generateChunk(int chunkX, int chunkY) {
         Chunk chunk = new Chunk(chunkX, chunkY);
@@ -72,64 +73,79 @@ public class Generator {
                 chunk.tiles[x][y] = tile;
             }
         }
+
         return chunk;
     }
 
-    /**
-     * Генерирует месторождение для клетки.
-     * Результат детерминированно зависит от координат клетки и seed мира,
-     * поэтому соседние чанки генерируют одни и те же залежи на своих границах.
-     * Руда не размещается на воде.
-     */
-    private OreDeposit generateOre(int worldX, int worldY, Block floor) {
+    private Ore generateOre(int worldX, int worldY, Block floor) {
         if (floor == Blocks.water
                 || floor == Blocks.deepWater
                 || floor == Blocks.sandWater
-                || floor == Blocks.nothing) {
+                || floor == Blocks.nothing
+                || Vars.ores.size == 0) {
             return null;
         }
 
-        float n = noise(
+        float oreNoise = noise(
                 worldX * ORE_SCALE + seed,
                 worldY * ORE_SCALE + seed
         );
 
-        if (Math.abs(n) <= ORE_THRESHOLD) {
-            return null;
-        }
+        if (Math.abs(oreNoise) <= ORE_THRESHOLD) return null;
 
-        Item item = n > 0
-                ? Items.unrefinedIron
-                : Items.unrefinedCopper;
+        float typeNoise = noise(
+                worldX * ORE_TYPE_SCALE + seed + 137.5f,
+                worldY * ORE_TYPE_SCALE + seed - 251.3f
+        );
 
-        float strength = (Math.abs(n) - ORE_THRESHOLD) / (1f - ORE_THRESHOLD);
+        int oreIndex = MathUtils.clamp(
+                (int) ((typeNoise + 1f) * 0.5f * Vars.ores.size),
+                0,
+                Vars.ores.size - 1
+        );
+
+        Ore template = Vars.ores.get(oreIndex);
+
+        float strength = (Math.abs(oreNoise) - ORE_THRESHOLD)
+                / (1f - ORE_THRESHOLD);
+
         int amount = MathUtils.clamp(
                 MathUtils.round(ORE_BASE_AMOUNT + strength * ORE_AMOUNT_VARIATION),
                 1,
                 ORE_BASE_AMOUNT + ORE_AMOUNT_VARIATION
         );
 
-        TextureRegion[] variants = n > 0 ? ironVariants : copperVariants;
-        TextureRegion region = null;
+        Ore ore = new Ore(template.name);
+        ore.itemDrop = template.itemDrop;
+        ore.amount = amount;
+        ore.region = getOreRegion(template, worldX, worldY);
 
-        if (variants != null && variants.length > 0) {
-            int variant = Math.floorMod(
-                    worldX * 1000003 + worldY * 98245163,
-                    variants.length
-            );
-            region = variants[variant];
-        }
+        return ore;
+    }
 
-        return new OreDeposit(item, region, amount);
+    private TextureRegion getOreRegion(Ore template, int worldX, int worldY) {
+        TextureRegion[] variants = oreVariants.get(template.name);
+
+        if (variants == null || variants.length == 0) return template.region;
+
+        int variant = Math.floorMod(
+                worldX * 1000003 + worldY * 98245163,
+                variants.length
+        );
+
+        return variants[variant];
     }
 
     private void ensureVariantsLoaded() {
-        if (ironVariants != null) {
-            return;
-        }
+        if (variantsLoaded || !Atlas.isLoaded()) return;
 
-        ironVariants = toSortedVariants(Atlas.findRegions("ore-iron"));
-        copperVariants = toSortedVariants(Atlas.findRegions("ore-copper"));
+        oreVariants.clear();
+
+        for (Ore ore : Vars.ores) {
+            Array<TextureAtlas.AtlasRegion> regions = Atlas.findRegions(ore.name);
+            oreVariants.put(ore.name, toSortedVariants(regions));
+        }
+        variantsLoaded = true;
     }
 
     private static TextureRegion[] toSortedVariants(
@@ -141,11 +157,10 @@ public class Generator {
             variants[i] = regions.get(i);
         }
 
-        // Порядок регионов в атласе может меняться при перепаковке,
-        // поэтому сортируем варианты по индексу (как сделано в Conveyor).
-        java.util.Arrays.sort(variants, (a, b) -> {
+        Arrays.sort(variants, (a, b) -> {
             int indexA = ((TextureAtlas.AtlasRegion) a).index;
             int indexB = ((TextureAtlas.AtlasRegion) b).index;
+
             return Integer.compare(indexA, indexB);
         });
 

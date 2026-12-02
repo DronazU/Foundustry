@@ -5,7 +5,7 @@ import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.world.Chunk;
 import foundustry.world.Generator;
-import foundustry.world.OreDeposit;
+import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.Tile;
 import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentRegister.Items;
@@ -25,7 +25,7 @@ public class OreGenCheck {
         if (a.ore == null && b.ore == null) return true;
         if (a.ore == null || b.ore == null) return false;
 
-        return a.ore.item == b.ore.item
+        return a.ore.itemDrop == b.ore.itemDrop
                 && a.ore.amount == b.ore.amount;
     }
 
@@ -109,7 +109,7 @@ public class OreGenCheck {
             Tile right = cRight.tiles[0][y];
 
             if (left.ore != null && right.ore != null
-                    && left.ore.item == right.ore.item) {
+                    && left.ore.itemDrop == right.ore.itemDrop) {
                 boundaryContinuesX++;
             }
         }
@@ -119,7 +119,7 @@ public class OreGenCheck {
             Tile top = cUp.tiles[x][0];
 
             if (bottom.ore != null && top.ore != null
-                    && bottom.ore.item == top.ore.item) {
+                    && bottom.ore.itemDrop == top.ore.itemDrop) {
                 boundaryContinuesY++;
             }
         }
@@ -152,7 +152,7 @@ public class OreGenCheck {
 
                     check(!tile.ore.isDepleted(), "месторождение не истощено при генерации");
 
-                    check(tile.ore.item == Items.unrefinedIron || tile.ore.item == Items.unrefinedCopper, "тип руды известен");
+                    check(tile.ore.itemDrop == Items.unrefinedIron || tile.ore.itemDrop == Items.unrefinedCopper, "тип руды известен");
 
                     if (tile.floor == water
                             || tile.floor == deepWater
@@ -164,9 +164,9 @@ public class OreGenCheck {
                         Log.errExc("Руда на воде или пустой клетке: " + x + "," + y);
                     }
 
-                    if (tile.ore.item == Items.unrefinedIron) {
+                    if (tile.ore.itemDrop == Items.unrefinedIron) {
                         ironTiles++;
-                    } else if (tile.ore.item == Items.unrefinedCopper) {
+                    } else if (tile.ore.itemDrop == Items.unrefinedCopper) {
                         copperTiles++;
                     }
                 }
@@ -221,7 +221,7 @@ public class OreGenCheck {
         for (int x = 0; x < 32; x++) {
             for (int y = 0; y < 32; y++) {
 
-                OreDeposit ore = c1a.tiles[x][y].ore;
+                Ore ore = c1a.tiles[x][y].ore;
 
                 if (ore == null) continue;
 
@@ -254,7 +254,7 @@ public class OreGenCheck {
         int[][] stack = new int[32 * 32][2];
         int sp = 0;
 
-        Item targetItem = chunk.tiles[sx][sy].ore.item;
+        Item targetItem = chunk.tiles[sx][sy].ore.itemDrop;
 
         stack[sp][0] = sx;
         stack[sp][1] = sy;
@@ -271,7 +271,7 @@ public class OreGenCheck {
 
             Tile tile = chunk.tiles[x][y];
 
-            if (tile.ore == null || tile.ore.item != targetItem) {
+            if (tile.ore == null || tile.ore.itemDrop != targetItem) {
                 continue;
             }
 
@@ -279,7 +279,7 @@ public class OreGenCheck {
 
             if (x > 0 && !visited[x - 1][y]
                     && chunk.tiles[x - 1][y].ore != null
-                    && chunk.tiles[x - 1][y].ore.item == targetItem) {
+                    && chunk.tiles[x - 1][y].ore.itemDrop == targetItem) {
 
                 visited[x - 1][y] = true;
                 stack[sp][0] = x - 1;
@@ -289,7 +289,7 @@ public class OreGenCheck {
 
             if (x < 31 && !visited[x + 1][y]
                     && chunk.tiles[x + 1][y].ore != null
-                    && chunk.tiles[x + 1][y].ore.item == targetItem) {
+                    && chunk.tiles[x + 1][y].ore.itemDrop == targetItem) {
 
                 visited[x + 1][y] = true;
                 stack[sp][0] = x + 1;
@@ -299,7 +299,7 @@ public class OreGenCheck {
 
             if (y > 0 && !visited[x][y - 1]
                     && chunk.tiles[x][y - 1].ore != null
-                    && chunk.tiles[x][y - 1].ore.item == targetItem) {
+                    && chunk.tiles[x][y - 1].ore.itemDrop == targetItem) {
 
                 visited[x][y - 1] = true;
                 stack[sp][0] = x;
@@ -309,7 +309,7 @@ public class OreGenCheck {
 
             if (y < 31 && !visited[x][y + 1]
                     && chunk.tiles[x][y + 1].ore != null
-                    && chunk.tiles[x][y + 1].ore.item == targetItem) {
+                    && chunk.tiles[x][y + 1].ore.itemDrop == targetItem) {
 
                 visited[x][y + 1] = true;
                 stack[sp][0] = x;

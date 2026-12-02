@@ -5,9 +5,11 @@ import foundustry.core.Vars;
 import foundustry.log.Log;
 import foundustry.types.Block;
 import foundustry.types.Category;
+import foundustry.types.item.Item;
 import foundustry.types.recipe.ProductionType;
 import foundustry.world.contentType.block.environment.Floor;
 import foundustry.world.contentType.NothingBlock;
+import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.logistics.Unloader;
 import foundustry.world.contentType.block.production.GenericCrafter;
@@ -16,7 +18,7 @@ public class Blocks {
     public static Block
 
     /** environment */
-    sandFloor, grass, stone, dirt, nothing, water, deepWater, sandWater,
+    sandFloor, grass, stone, dirt, nothing, water, deepWater, sandWater, oreCoal, oreIron, oreCopper,
 
     /** logistic */
     conveyor, cornerConveyor, unloader,
@@ -35,6 +37,18 @@ public class Blocks {
         water = new Floor("water");
         deepWater = new Floor("deep-water");
         sandWater = new Floor("sand-water");
+
+        oreCoal = new Ore("ore-coal") {{
+            itemDrop = Items.coal;
+        }};
+
+        oreIron = new Ore("ore-iron") {{
+            itemDrop = Items.unrefinedIron;
+        }};
+
+        oreCopper = new Ore("ore-copper") {{
+            itemDrop = Items.unrefinedCopper;
+        }};
         // Environment endregion
 
         // Logistic region

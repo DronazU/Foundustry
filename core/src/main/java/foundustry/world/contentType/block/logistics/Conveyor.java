@@ -23,11 +23,7 @@ public class Conveyor extends LogisticBlock {
     public void load() {
         super.load();
 
-        if (speed <= 0f) {
-            throw new IllegalStateException(
-                    "Conveyor speed must be greater than zero: " + name
-            );
-        }
+        if (speed <= 0f) throw new IllegalStateException("Conveyor speed must be greater than zero: " + name);
 
         Array<TextureAtlas.AtlasRegion> frames =
                 Atlas.findRegions(name);

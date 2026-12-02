@@ -8,6 +8,7 @@ import foundustry.types.item.Item;
 import foundustry.types.UnitType;
 import foundustry.types.Block;
 import foundustry.types.recipe.Recipe;
+import foundustry.world.contentType.block.environment.Ore;
 
 public class Vars {
     public static final int tileSize = 32;
@@ -17,6 +18,7 @@ public class Vars {
     public static  Array<Item> items = new Array<>();
     public static  Array<Recipe> recipes = new Array<>();
     public static Array<Particle> particles = new Array<>();
+    public static Array<Ore> ores = new Array<>();
 
     public static class Shadow {
         public static TextureRegion circleShadow = Atlas.find("circle-shadow");

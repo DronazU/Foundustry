@@ -43,4 +43,8 @@ public class Atlas {
             atlas = null;
         }
     }
+
+    public static boolean isLoaded() {
+        return atlas != null;
+    }
 }

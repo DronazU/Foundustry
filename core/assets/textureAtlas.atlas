@@ -319,7 +319,7 @@ square-shadow
   orig: 32, 32
   offset: 0, 0
   index: -1
-item-stone
+itemDrop-stone
   rotate: false
   xy: 934, 60
   size: 32, 32

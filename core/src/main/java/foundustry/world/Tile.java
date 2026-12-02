@@ -9,6 +9,7 @@ import foundustry.core.Vars;
 import foundustry.graphics.drawers.DrawBlock;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
+import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.logistics.ConveyorItem;
 
@@ -23,7 +24,7 @@ public class Tile {
     public Block floor;
     public Building build;
 
-    public OreDeposit ore;
+    public Ore ore;
 
     public final Array<ConveyorItem> conveyorItems = new Array<>();
 
