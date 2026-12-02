@@ -174,30 +174,53 @@ public class Building {
     private float updateFuel(float delta) {
         if (block.fuelConsumption <= 0f) return delta;
         if (delta <= 0f) return 0f;
-        if (!loadFuel()) return 0f;
 
-        float productionTime = Math.min(delta, fuelEnergy / block.fuelConsumption);
+        float remainingTime = delta;
+        float productionTime = 0f;
 
-        fuelEnergy -= productionTime * block.fuelConsumption;
+        while (remainingTime > 0f) {
+            if (!loadFuel()) {
+                break;
+            }
 
-        float result = productionTime * currentFuel.flammability;
+            float fuelTime = fuelEnergy / block.fuelConsumption;
 
-        if (fuelEnergy <= 0f) {
-            fuelEnergy = 0f;
-            currentFuel = null;
+            if (fuelTime <= 0f) {
+                fuelEnergy = 0f;
+                currentFuel = null;
+                continue;
+            }
+
+            float elapsed = Math.min(remainingTime, fuelTime);
+
+            fuelEnergy -= elapsed * block.fuelConsumption;
+            remainingTime -= elapsed;
+
+            productionTime += elapsed * currentFuel.flammability;
+
+            if (fuelEnergy <= 0.0001f) {
+                fuelEnergy = 0f;
+                currentFuel = null;
+            }
         }
 
-        return result;
+        return productionTime;
     }
 
     private void updateDrill(World world, Drill drill, float delta) {
         if (drill.drillSpeed <= 0f) return;
+
+        if (!hasOre(world)) {
+            drillProgress = 0f;
+            return;
+        }
 
         float productionDelta = updateFuel(delta);
 
         if (productionDelta <= 0f) return;
 
         drillProgress += productionDelta * drill.drillSpeed;
+        animationTime += productionDelta;
 
         while (drillProgress >= 1f) {
             if (!mineOre(world)) {
@@ -207,12 +230,9 @@ public class Building {
 
             drillProgress -= 1f;
         }
-
-        animationTime += productionDelta;
     }
 
     private boolean mineOre(World world) {
-        Map<Item, Integer> oreCounts = new LinkedHashMap<>();
         Array<Ore> availableOres = new Array<>();
 
         for (int x = 0; x < getSize(); x++) {
@@ -223,9 +243,6 @@ public class Building {
                 if (tile.ore.isDepleted() || tile.ore.itemDrop == null) continue;
 
                 availableOres.add(tile.ore);
-
-                Item item = tile.ore.itemDrop;
-                oreCounts.put(item, oreCounts.getOrDefault(item, 0) + 1);
             }
         }
 
@@ -240,5 +257,20 @@ public class Building {
         outputInventory.add(selectedOre.itemDrop, extracted);
 
         return true;
+    }
+
+    private boolean hasOre(World world) {
+        for (int x = 0; x < getSize(); x++) {
+            for (int y = 0; y < getSize(); y++) {
+                Tile tile = world.getTile(tileX + x, tileY + y);
+
+                if (tile == null || tile.ore == null) continue;
+                if (tile.ore.isDepleted() || tile.ore.itemDrop == null) continue;
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }

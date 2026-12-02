@@ -45,6 +45,7 @@ public class Game {
 
         Items.load();
         Blocks.load();
+        Items.init();
         Recipes.load();
         UnitTypes.load();
 

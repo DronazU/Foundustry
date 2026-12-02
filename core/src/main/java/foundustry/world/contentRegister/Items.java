@@ -1,3 +1,4 @@
+
 package foundustry.world.contentRegister;
 
 import foundustry.core.Vars;
@@ -14,7 +15,7 @@ public class Items {
             copperIngot, ironIngot,
             /** items */
             conveyor, cornerConveyor, unloader, stoneFurnace
-            ;
+                    ;
 
     public static void load() {
         // environment region
@@ -40,25 +41,24 @@ public class Items {
 
         // materials region
         copperIngot = new Item("copper-ingot") {{
-           inventoryCraftable = false;
+            inventoryCraftable = false;
         }};
 
         ironIngot = new Item("iron-ingot") {{
             inventoryCraftable = false;
         }};
+        // materials endregion
 
-        /** items region */
+        // items region
         conveyor = new Item("conveyor") {{
-           placeableBlock = Blocks.conveyor;
-           requirements
-                   .with(unrefinedCopper, 1)
-                   .with(unrefinedIron, 1);
-           craftTime = 0.5f;
-           craftAmount = 2;
+            requirements
+                    .with(unrefinedCopper, 1)
+                    .with(unrefinedIron, 1);
+            craftTime = 0.5f;
+            craftAmount = 2;
         }};
 
         cornerConveyor = new Item("conveyor_corner") {{
-            placeableBlock = Blocks.cornerConveyor;
             requirements
                     .with(unrefinedCopper, 1)
                     .with(unrefinedIron, 1);
@@ -67,7 +67,6 @@ public class Items {
         }};
 
         unloader = new Item("unloader") {{
-            placeableBlock = Blocks.unloader;
             requirements
                     .with(unrefinedCopper, 5)
                     .with(unrefinedIron, 4);
@@ -75,11 +74,11 @@ public class Items {
             craftAmount = 1;
         }};
 
-        stoneFurnace = new  Item("stone-furnace") {{
-            placeableBlock = Blocks.stoneFurnace;
+        stoneFurnace = new Item("stone-furnace") {{
             requirements.with(stone, 5);
             craftTime = 1f;
         }};
+        // items endregion
 
         for (Item item : Vars.items) {
             item.region = Atlas.find(item.name);
@@ -88,13 +87,19 @@ public class Items {
         Log.info("Items loaded.");
     }
 
+    public static void init() {
+        conveyor.placeableBlock = Blocks.conveyor;
+        cornerConveyor.placeableBlock = Blocks.cornerConveyor;
+        unloader.placeableBlock = Blocks.unloader;
+        stoneFurnace.placeableBlock = Blocks.stoneFurnace;
+    }
+
     public static Item getByBlock(Block block) {
         for (Item item : Vars.items) {
             if (item.placeableBlock == block) {
                 return item;
             }
         }
-
         return null;
     }
 }
