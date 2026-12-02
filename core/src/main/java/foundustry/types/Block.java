@@ -12,7 +12,7 @@ public class Block {
     public Category category = null;
     public boolean hasShadow = true;
     public boolean canFlip = false;
-
+    public float fuelConsumption = 0f;
     public ItemStackList consumes = new ItemStackList();
     public ItemStackList output = new ItemStackList();
     public TextureRegion region;

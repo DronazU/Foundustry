@@ -8,6 +8,8 @@ import foundustry.types.recipe.Recipe;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
 
+import java.util.Map;
+
 public class Building {
     public final Block block;
 
@@ -19,7 +21,11 @@ public class Building {
     public float animationTime;
 
     public final Inventory inputInventory = new Inventory();
+    public final Inventory fuelInventory = new Inventory();
     public final Inventory outputInventory = new Inventory();
+
+    public Item currentFuel;
+    public float fuelEnergy;
 
     public Recipe currentRecipe;
     public float craftProgress;
@@ -75,6 +81,9 @@ public class Building {
             return;
         }
 
+        delta = updateFuel(delta);
+        if (delta <= 0f) return;
+
         while (delta > 0f) {
             if (!isCrafting) {
                 if (!inputInventory.removeAll(currentRecipe.inputs)) {
@@ -107,5 +116,63 @@ public class Building {
             return crafter.getWorkingRegion(animationTime);
         }
         return block.getRegion();
+    }
+
+    public boolean addFuel(Item item, int amount) {
+        if (item == null || amount <= 0) return false;
+        if (item.flammability <= 0f || item.fuelEnergy <= 0f) return false;
+
+        fuelInventory.add(item, amount);
+
+        return true;
+    }
+
+    public int getFuel(Item item) {
+        return fuelInventory.get(item);
+    }
+
+    public boolean loadFuel(Item item) {
+        if (item == null || fuelEnergy > 0f) return false;
+        if (item.flammability <= 0f || item.fuelEnergy <= 0f) return false;
+        if (!fuelInventory.remove(item, 1)) return false;
+
+        currentFuel = item;
+        fuelEnergy = item.fuelEnergy;
+
+        return true;
+    }
+
+    private boolean loadFuel() {
+        if (currentFuel != null && fuelEnergy > 0f) return true;
+
+        currentFuel = null;
+        fuelEnergy = 0f;
+
+        for (Map.Entry<Item, Integer> entry : fuelInventory.getItems().entrySet()) {
+            if (loadFuel(entry.getKey())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private float updateFuel(float delta) {
+        if (block.fuelConsumption <= 0f) return delta;
+        if (delta <= 0f) return 0f;
+        if (!loadFuel()) return 0f;
+
+        float productionTime = Math.min(delta, fuelEnergy / block.fuelConsumption);
+
+        fuelEnergy -= productionTime * block.fuelConsumption;
+
+        float result = productionTime * currentFuel.flammability;
+
+        if (fuelEnergy <= 0f) {
+            fuelEnergy = 0f;
+            currentFuel = null;
+        }
+
+        return result;
     }
 }

@@ -17,7 +17,7 @@ public class Items {
             ;
 
     public static void load() {
-        /** environment region */
+        // environment region
         unrefinedCopper = new Item("unrefined-copper") {{
             inventoryCraftable = false;
         }};
@@ -32,9 +32,13 @@ public class Items {
 
         coal = new Item("coal") {{
             inventoryCraftable = false;
+            flammability = 0.9f;
+            explosiveness = 0.02f;
+            fuelEnergy = 4000;
         }};
+        // environment endregion
 
-        /** materials region */
+        // materials region
         copperIngot = new Item("copper-ingot") {{
            inventoryCraftable = false;
         }};
