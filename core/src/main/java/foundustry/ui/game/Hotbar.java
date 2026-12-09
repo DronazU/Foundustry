@@ -153,4 +153,8 @@ public class Hotbar extends UI {
         batch.dispose();
         shape.dispose();
     }
+
+    public boolean isMouseOver() {
+        return slotAtMouse() >= 0;
+    }
 }

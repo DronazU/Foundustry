@@ -7,6 +7,7 @@ import foundustry.types.item.ItemStackList;
 
 public class Block {
     public String name;
+    public String localizedName;
     public int size = 1;
     public boolean canRotate = false;
     public Category category = null;

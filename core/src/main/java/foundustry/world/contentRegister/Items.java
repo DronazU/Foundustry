@@ -21,18 +21,22 @@ public class Items {
     public static void load() {
         // environment region
         unrefinedCopper = new Item("unrefined-copper") {{
+            localizedName = "Необработанная медь";
             inventoryCraftable = false;
         }};
 
         unrefinedIron = new Item("unrefined-iron") {{
+            localizedName = "Необработанное железо";
             inventoryCraftable = false;
         }};
 
         stone = new Item("item-stone") {{
+            localizedName = "Камень";
             inventoryCraftable = false;
         }};
 
         coal = new Item("coal") {{
+            localizedName = "Уголь";
             inventoryCraftable = false;
             flammability = 0.9f;
             explosiveness = 0.02f;
@@ -42,16 +46,19 @@ public class Items {
 
         // materials region
         copperIngot = new Item("copper-ingot") {{
+            localizedName = "Медный слиток";
             inventoryCraftable = false;
         }};
 
         ironIngot = new Item("iron-ingot") {{
+            localizedName = "Железный слиток";
             inventoryCraftable = false;
         }};
         // materials endregion
 
         // items region
         conveyor = new Item("conveyor") {{
+            localizedName = Blocks.conveyor.localizedName;
             requirements
                     .with(unrefinedCopper, 1)
                     .with(unrefinedIron, 1);
@@ -60,6 +67,7 @@ public class Items {
         }};
 
         cornerConveyor = new Item("conveyor_corner") {{
+            localizedName = Blocks.cornerConveyor.localizedName;
             requirements
                     .with(unrefinedCopper, 1)
                     .with(unrefinedIron, 1);
@@ -68,6 +76,7 @@ public class Items {
         }};
 
         unloader = new Item("unloader") {{
+            localizedName = Blocks.unloader.localizedName;
             requirements
                     .with(unrefinedCopper, 5)
                     .with(unrefinedIron, 4);
@@ -76,11 +85,13 @@ public class Items {
         }};
 
         stoneFurnace = new Item("stone-furnace") {{
+            localizedName = Blocks.stoneFurnace.localizedName;
             requirements.with(stone, 5);
             craftTime = 1f;
         }};
 
         solidFuelDrill = new Item("solid-fuel-drill") {{
+            localizedName = Blocks.solidFuelDrill.localizedName;
             requirements
                     .with(stone, 5)
                     .with(unrefinedIron, 9);

@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import foundustry.core.game.Time;
 import foundustry.types.item.Item;
 import foundustry.ui.UI;
+import foundustry.world.Building;
 import foundustry.world.player.inventory.CraftingQueue;
 import foundustry.world.player.inventory.Inventory;
 
@@ -14,6 +15,7 @@ public class GameUI extends UI {
     private final Hotbar hotbar;
     private final InventoryUI inventoryUI;
     private final CraftingUI craftingUI;
+    private final BuildingUI buildingUI;
 
     private final CraftingQueue craftingQueue = new CraftingQueue();
 
@@ -23,21 +25,29 @@ public class GameUI extends UI {
         hotbar = new Hotbar(inventory);
         inventoryUI = new InventoryUI(inventory, hotbar);
         craftingUI = new CraftingUI(inventory, craftingQueue);
+        buildingUI = new BuildingUI(inventory);
 
         craftingUI.setVisible(false);
+        buildingUI.setVisible(false);
+        buildingUI.setCloseAction(this::closeBuilding);
 
         children.add(hotbar);
         children.add(inventoryUI);
         children.add(craftingUI);
+        children.add(buildingUI);
     }
 
     @Override
     public void update() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
-            boolean visible = !inventoryUI.isVisible();
+            if (buildingUI.isVisible()) {
+                closeBuilding();
+            } else {
+                boolean visible = !inventoryUI.isVisible();
 
-            inventoryUI.setVisible(visible);
-            craftingUI.setVisible(visible);
+                inventoryUI.setVisible(visible);
+                craftingUI.setVisible(visible);
+            }
         }
 
         craftingQueue.update(Time.delta, inventory);
@@ -45,16 +55,45 @@ public class GameUI extends UI {
         super.update();
     }
 
+    public void openBuilding(Building building) {
+        if (building == null) return;
+
+        inventoryUI.setVisible(false);
+        craftingUI.setVisible(false);
+
+        hotbar.setVisible(false);
+
+        buildingUI.setBuilding(building);
+        buildingUI.setVisible(true);
+    }
+
+    public void closeBuilding() {
+        buildingUI.setVisible(false);
+        buildingUI.setBuilding(null);
+
+        hotbar.setVisible(true);
+    }
+
+    public boolean isBuildingOpen() {
+        return buildingUI.isVisible();
+    }
+
+    public boolean isInventoryOpen() {
+        return inventoryUI.isVisible() || buildingUI.isVisible();
+    }
+
+    public boolean isMouseOverHotbar() {
+        return hotbar.isVisible() && hotbar.isMouseOver();
+    }
+
     public Item getSelectedItem() {
         return hotbar.getSelectedItem();
     }
 
     public void scrollHotbar(float amountY) {
-        hotbar.scroll(amountY);
-    }
-
-    public boolean isInventoryOpen() {
-        return inventoryUI.isVisible();
+        if (!buildingUI.isVisible()) {
+            hotbar.scroll(amountY);
+        }
     }
 
     public CraftingQueue getCraftingQueue() {

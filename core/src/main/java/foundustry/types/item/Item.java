@@ -8,6 +8,7 @@ import foundustry.world.contentRegister.Blocks;
 
 public class Item {
     public final String name;
+    public String localizedName;
     public float flammability = 0f;
     public float explosiveness = 0f;
     public float radioactivity = 0f;

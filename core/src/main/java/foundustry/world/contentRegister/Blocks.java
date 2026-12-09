@@ -40,34 +40,44 @@ public class Blocks {
         sandWater = new Floor("sand-water");
 
         oreCoal = new Ore("ore-coal") {{
-           itemDrop = Items.coal;
+            localizedName = "Угольная руда";
+            itemDrop = Items.coal;
         }};
         oreIron = new Ore("ore-iron") {{
+            localizedName = "Железная руда";
            itemDrop = Items.unrefinedIron;
         }};
         oreCopper = new Ore("ore-copper") {{
+            localizedName = "Медная руда";
            itemDrop = Items.unrefinedCopper;
         }};
         // Environment endregion
 
         // Logistic region
         conveyor = new Conveyor("conveyor") {{
+            localizedName = "Конвейер";
+
             canRotate = true;
             speed = 1;
         }};
         cornerConveyor = new Conveyor("conveyor_corner") {{
+            localizedName = "Угловой конвейер";
             speed = 1f;
             canFlip = true;
             canRotate = true;
         }};
-        unloader = new Unloader("unloader");
+        unloader = new Unloader("unloader") {{
+            localizedName = "Разгрузчик";
+        }};
         // Logistic endregion
 
         // Production region
         stoneFurnace = new GenericCrafter("stone-furnace", ProductionType.FURNACE) {{
+           localizedName = "Каменная печь";
            size = 2;
         }};
         solidFuelDrill = new Drill("solid-fuel-drill") {{
+           localizedName = "Твёрдотопливный бур";
            drillSpeed = 0.45f;
            size = 3;
            fuelConsumption = 120f;

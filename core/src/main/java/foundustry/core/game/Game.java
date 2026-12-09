@@ -239,6 +239,7 @@ public class Game {
         player.inventory.add(Items.cornerConveyor, 31);
         player.inventory.add(Items.stone, 19);
         player.inventory.add(Items.stoneFurnace, 2);
+        player.inventory.add(Items.coal, 190);
     }
 
     private void setPlayerSpawn() {

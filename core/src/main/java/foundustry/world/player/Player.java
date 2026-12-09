@@ -11,10 +11,13 @@ import foundustry.types.item.Item;
 import foundustry.types.UnitType;
 import foundustry.ui.game.GameUI;
 import foundustry.world.Building;
+import foundustry.world.Tile;
 import foundustry.world.World;
 import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentRegister.Items;
 import foundustry.world.contentRegister.UnitTypes;
+import foundustry.world.contentType.block.production.Drill;
+import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
 
 import static foundustry.core.Init.camera;
@@ -38,6 +41,12 @@ public class Player {
 
     public void handleInput() {
         handleZoom();
+
+        if (gameUI != null && gameUI.isBuildingOpen()) {
+            unit.velocityX = 0f;
+            unit.velocityY = 0f;
+            return;
+        }
 
         if (Gdx.input.isKeyPressed(Input.Keys.SPACE)) {
             unit.flying = true;
@@ -74,12 +83,28 @@ public class Player {
 
 
     public void build() {
-        if (world == null || gameUI == null || gameUI.isInventoryOpen()) {
+        if (world == null || gameUI == null) {
+            return;
+        }
+
+        if (gameUI.isBuildingOpen() || gameUI.isInventoryOpen()) {
             return;
         }
 
         int tileX = getMouseTileX();
         int tileY = getMouseTileY();
+
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
+                && !gameUI.isMouseOverHotbar()) {
+            Tile tile = world.getTile(tileX, tileY);
+
+            if (tile != null && tile.build != null
+                    && (tile.build.block instanceof GenericCrafter
+                    || tile.build.block instanceof Drill)) {
+                gameUI.openBuilding(tile.build);
+                return;
+            }
+        }
 
         if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) {
             Building building = world.removeBlock(tileX, tileY);
