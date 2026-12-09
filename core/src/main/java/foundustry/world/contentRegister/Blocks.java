@@ -75,6 +75,7 @@ public class Blocks {
         stoneFurnace = new GenericCrafter("stone-furnace", ProductionType.FURNACE) {{
            localizedName = "Каменная печь";
            size = 2;
+           fuelConsumption = 240f;
         }};
         solidFuelDrill = new Drill("solid-fuel-drill") {{
            localizedName = "Твёрдотопливный бур";

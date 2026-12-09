@@ -58,7 +58,6 @@ public class Items {
 
         // items region
         conveyor = new Item("conveyor") {{
-            localizedName = Blocks.conveyor.localizedName;
             requirements
                     .with(unrefinedCopper, 1)
                     .with(unrefinedIron, 1);
@@ -67,7 +66,6 @@ public class Items {
         }};
 
         cornerConveyor = new Item("conveyor_corner") {{
-            localizedName = Blocks.cornerConveyor.localizedName;
             requirements
                     .with(unrefinedCopper, 1)
                     .with(unrefinedIron, 1);
@@ -76,7 +74,6 @@ public class Items {
         }};
 
         unloader = new Item("unloader") {{
-            localizedName = Blocks.unloader.localizedName;
             requirements
                     .with(unrefinedCopper, 5)
                     .with(unrefinedIron, 4);
@@ -85,13 +82,11 @@ public class Items {
         }};
 
         stoneFurnace = new Item("stone-furnace") {{
-            localizedName = Blocks.stoneFurnace.localizedName;
             requirements.with(stone, 5);
             craftTime = 1f;
         }};
 
         solidFuelDrill = new Item("solid-fuel-drill") {{
-            localizedName = Blocks.solidFuelDrill.localizedName;
             requirements
                     .with(stone, 5)
                     .with(unrefinedIron, 9);
@@ -113,6 +108,12 @@ public class Items {
         unloader.placeableBlock = Blocks.unloader;
         stoneFurnace.placeableBlock = Blocks.stoneFurnace;
         solidFuelDrill.placeableBlock = Blocks.solidFuelDrill;
+
+        conveyor.localizedName = Blocks.conveyor.localizedName;
+        cornerConveyor.localizedName = Blocks.cornerConveyor.localizedName;
+        unloader.localizedName = Blocks.unloader.localizedName;
+        stoneFurnace.localizedName = Blocks.stoneFurnace.localizedName;
+        solidFuelDrill.localizedName = Blocks.solidFuelDrill.localizedName;
     }
 
     public static Item getByBlock(Block block) {
