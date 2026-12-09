@@ -9,8 +9,6 @@ import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
 
-import java.util.Map;
-
 public class Building {
     public final Block block;
 
@@ -80,7 +78,7 @@ public class Building {
         }
 
         if (block instanceof GenericCrafter && currentRecipe == null) {
-            animationTime += delta;
+            animationTime = 0f;
             return;
         }
 
@@ -123,7 +121,7 @@ public class Building {
     }
 
     public TextureRegion getDrawRegion() {
-        if (block instanceof GenericCrafter crafter) {
+        if (block instanceof GenericCrafter crafter && isCrafting) {
             return crafter.getWorkingRegion(animationTime);
         }
 
@@ -206,7 +204,6 @@ public class Building {
                 currentFuel = null;
             }
         }
-
         return productionTime;
     }
 

@@ -5,6 +5,7 @@ import foundustry.core.Vars;
 import foundustry.graphics.Atlas;
 import foundustry.log.Log;
 import foundustry.types.Block;
+import foundustry.types.Category;
 import foundustry.types.item.Item;
 
 public class Items {
@@ -84,6 +85,7 @@ public class Items {
                     .with(stone, 5)
                     .with(unrefinedIron, 9);
             craftTime = 10f;
+            category = Category.PRODUCTION;
         }};
         // items endregion
 

@@ -27,7 +27,6 @@ public class Drill extends Block {
     public void load() {
         super.load();
 
-        region = Atlas.find(name + "-icon");
         baseRegion = Atlas.find(name + "-base");
         rotatorRegion = Atlas.find(name + "-rotator");
         topRegion = Atlas.find(name + "-top");
