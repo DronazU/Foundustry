@@ -86,9 +86,15 @@ public class Tile {
                 tileY + directionY
         );
 
-        boolean canTransfer = nextTile != null
+        Building target = nextTile == null ? null : nextTile.build;
+
+        boolean conveyorTarget = target != null
+                && target.block instanceof Conveyor
                 && nextTile.isBuildingAnchor()
-                && acceptsFrom(nextTile.build, -directionX, -directionY);
+                && acceptsFrom(target, -directionX, -directionY);
+
+        boolean buildingTarget = target != null
+                && !(target.block instanceof Conveyor);
 
         for (int i = 0; i < conveyorItems.size;) {
             ConveyorItem item = conveyorItems.get(i);
@@ -98,14 +104,20 @@ public class Tile {
                     : conveyorItems.get(i - 1).position - ITEM_GAP;
 
             item.position = Math.min(
-                    item.position + conveyor.speed * delta,
+                    item.position + conveyor.speed * delta * 1.5f,
                     maxPosition
             );
 
-            if (item.position >= 1f && canTransfer
-                    && nextTile.addConveyorItem(item.item)) {
-                conveyorItems.removeIndex(i);
-                continue;
+            if (item.position >= 1f) {
+                if (conveyorTarget && nextTile.addConveyorItem(item.item)) {
+                    conveyorItems.removeIndex(i);
+                    continue;
+                }
+
+                if (buildingTarget && target.acceptConveyorItem(item.item)) {
+                    conveyorItems.removeIndex(i);
+                    continue;
+                }
             }
 
             i++;
@@ -223,7 +235,7 @@ public class Tile {
         float centerX = x + Vars.tileSize / 2f;
         float centerY = y + Vars.tileSize / 2f;
 
-        float itemSize = Vars.tileSize * 0.4f;
+        float itemSize = Vars.tileSize * 0.85f;
 
         for (ConveyorItem item : conveyorItems) {
             if (item.item.region == null) continue;
@@ -232,10 +244,14 @@ public class Tile {
             float offsetY;
 
             if (build.block == Blocks.cornerConveyor) {
-                float angle = 180f + 90f * item.position;
+                float t = item.position;
+                float inverse = 1f - t;
 
-                offsetX = 0.5f + 0.5f * MathUtils.cosDeg(angle) - 0.5f;
-                offsetY = 0.5f + 0.5f * MathUtils.sinDeg(angle) - 0.5f;
+                float x = 0.5f * t * t * t;
+                float y = 0.5f * inverse * inverse * inverse;
+
+                offsetX = x;
+                offsetY = y;
 
                 if (build.flipX) {
                     offsetX = -offsetX;
@@ -243,6 +259,7 @@ public class Tile {
 
                 float rotatedX = offsetX * MathUtils.cosDeg(build.rotation)
                         - offsetY * MathUtils.sinDeg(build.rotation);
+
                 float rotatedY = offsetX * MathUtils.sinDeg(build.rotation)
                         + offsetY * MathUtils.cosDeg(build.rotation);
 

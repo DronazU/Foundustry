@@ -5,9 +5,12 @@ import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
 import foundustry.types.recipe.Recipe;
+import foundustry.world.contentType.block.logistics.Unloader;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
+
+import java.util.Map;
 
 public class Building {
     public final Block block;
@@ -72,6 +75,10 @@ public class Building {
 
     public void update(World world, float delta) {
         if (delta <= 0f) return;
+
+        if (block instanceof GenericCrafter) {
+            transferOutput(world);
+        }
 
         if (block instanceof Drill drill) {
             drill.update(this, world, delta);
@@ -210,6 +217,77 @@ public class Building {
             }
         }
         return productionTime;
+    }
+
+    public boolean acceptConveyorItem(Item item) {
+        if (item == null) return false;
+
+        if (block instanceof GenericCrafter && currentRecipe != null) {
+            for (ItemStack stack : currentRecipe.inputs.getItems()) {
+                if (stack.item != item) continue;
+
+                inputInventory.add(item, 1);
+                return true;
+            }
+        }
+
+        if (block.fuelConsumption > 0f
+                && item.flammability > 0f
+                && item.fuelEnergy > 0) {
+            return addFuel(item, 1);
+        }
+
+        return false;
+    }
+
+    private void transferOutput(World world) {
+        for (int side = 0; side < 4; side++) {
+            int expectedRotation = side * 90;
+
+            for (int i = 0; i < getSize(); i++) {
+                Tile outputTile = getOutputTile(world, side, i);
+
+                if (outputTile == null || outputTile.build == null) continue;
+                if (!(outputTile.build.block instanceof Unloader)) continue;
+                if (outputTile.build.rotation != expectedRotation) continue;
+
+                for (Map.Entry<Item, Integer> entry
+                        : outputInventory.getItems().entrySet()) {
+                    if (entry.getValue() <= 0) continue;
+
+                    if (!outputTile.addConveyorItem(entry.getKey())) return;
+
+                    outputInventory.remove(entry.getKey(), 1);
+                    return;
+                }
+            }
+        }
+    }
+
+    private Tile getOutputTile(World world, int side, int index) {
+        int tileX = this.tileX;
+        int tileY = this.tileY;
+
+        switch (side) {
+            case 0 -> {
+                tileX += getSize();
+                tileY += index;
+            }
+            case 1 -> {
+                tileX += index;
+                tileY += getSize();
+            }
+            case 2 -> {
+                tileX--;
+                tileY += index;
+            }
+            case 3 -> {
+                tileX += index;
+                tileY--;
+            }
+        }
+
+        return world.getTile(tileX, tileY);
     }
 
 }
