@@ -69,6 +69,7 @@ public class Building {
         return true;
     }
 
+
     public void update(World world, float delta) {
         if (delta <= 0f) return;
 
@@ -85,6 +86,10 @@ public class Building {
         if (!(block instanceof GenericCrafter)
                 || currentRecipe == null
                 || currentRecipe.craftTime <= 0f) {
+            return;
+        }
+
+        if (!isCrafting && !inputInventory.canRemoveAll(currentRecipe.inputs)) {
             return;
         }
 
