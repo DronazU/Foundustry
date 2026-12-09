@@ -1,4 +1,3 @@
-
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.Color;
@@ -9,6 +8,7 @@ import foundustry.core.Vars;
 import foundustry.graphics.drawers.DrawBlock;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
+import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.logistics.ConveyorItem;
@@ -75,8 +75,8 @@ public class Tile {
         conveyorItems.sort((a, b) ->
                 Float.compare(b.position, a.position));
 
-        int directionX = MathUtils.round(MathUtils.cosDeg(build.rotation));
-        int directionY = MathUtils.round(MathUtils.sinDeg(build.rotation));
+        int directionX = getOutputDirection(build)[0];
+        int directionY = getOutputDirection(build)[1];
 
         int tileX = MathUtils.floor(x / Vars.tileSize);
         int tileY = MathUtils.floor(y / Vars.tileSize);
@@ -85,6 +85,10 @@ public class Tile {
                 tileX + directionX,
                 tileY + directionY
         );
+
+        boolean canTransfer = nextTile != null
+                && nextTile.isBuildingAnchor()
+                && acceptsFrom(nextTile.build, -directionX, -directionY);
 
         for (int i = 0; i < conveyorItems.size;) {
             ConveyorItem item = conveyorItems.get(i);
@@ -98,7 +102,7 @@ public class Tile {
                     maxPosition
             );
 
-            if (item.position >= 1f && nextTile != null
+            if (item.position >= 1f && canTransfer
                     && nextTile.addConveyorItem(item.item)) {
                 conveyorItems.removeIndex(i);
                 continue;
@@ -106,6 +110,54 @@ public class Tile {
 
             i++;
         }
+    }
+
+    private boolean acceptsFrom(Building target, int directionX, int directionY) {
+        if (target == null || !(target.block instanceof Conveyor)) return false;
+
+        int[] inputDirection;
+
+        if (target.block == Blocks.cornerConveyor) {
+            inputDirection = getDirection(target, 0, 1);
+        } else {
+            int[] outputDirection = getOutputDirection(target);
+
+            inputDirection = new int[]{
+                    -outputDirection[0],
+                    -outputDirection[1]
+            };
+        }
+
+        return inputDirection[0] == directionX
+                && inputDirection[1] == directionY;
+    }
+
+    private int[] getOutputDirection(Building building) {
+        if (building.block == Blocks.cornerConveyor) {
+            return getDirection(building, 1, 0);
+        }
+
+        return getDirection(building, 1, 0);
+    }
+
+    private int[] getDirection(Building building, int localX, int localY) {
+        if (building.flipX) {
+            localX = -localX;
+        }
+
+        float rotation = building.rotation;
+
+        int directionX = MathUtils.round(
+                localX * MathUtils.cosDeg(rotation)
+                        - localY * MathUtils.sinDeg(rotation)
+        );
+
+        int directionY = MathUtils.round(
+                localX * MathUtils.sinDeg(rotation)
+                        + localY * MathUtils.cosDeg(rotation)
+        );
+
+        return new int[]{directionX, directionY};
     }
 
     public void drawFloor(SpriteBatch batch) {
@@ -171,18 +223,40 @@ public class Tile {
         float centerX = x + Vars.tileSize / 2f;
         float centerY = y + Vars.tileSize / 2f;
 
-        float directionX = MathUtils.cosDeg(build.rotation);
-        float directionY = MathUtils.sinDeg(build.rotation);
-
         float itemSize = Vars.tileSize * 0.4f;
 
         for (ConveyorItem item : conveyorItems) {
             if (item.item.region == null) continue;
 
-            float offset = (item.position - 0.5f) * Vars.tileSize;
+            float offsetX;
+            float offsetY;
 
-            float itemX = centerX + directionX * offset;
-            float itemY = centerY + directionY * offset;
+            if (build.block == Blocks.cornerConveyor) {
+                float angle = 180f + 90f * item.position;
+
+                offsetX = 0.5f + 0.5f * MathUtils.cosDeg(angle) - 0.5f;
+                offsetY = 0.5f + 0.5f * MathUtils.sinDeg(angle) - 0.5f;
+
+                if (build.flipX) {
+                    offsetX = -offsetX;
+                }
+
+                float rotatedX = offsetX * MathUtils.cosDeg(build.rotation)
+                        - offsetY * MathUtils.sinDeg(build.rotation);
+                float rotatedY = offsetX * MathUtils.sinDeg(build.rotation)
+                        + offsetY * MathUtils.cosDeg(build.rotation);
+
+                offsetX = rotatedX;
+                offsetY = rotatedY;
+            } else {
+                float offset = (item.position - 0.5f) * Vars.tileSize;
+
+                offsetX = MathUtils.cosDeg(build.rotation) * offset / Vars.tileSize;
+                offsetY = MathUtils.sinDeg(build.rotation) * offset / Vars.tileSize;
+            }
+
+            float itemX = centerX + offsetX * Vars.tileSize;
+            float itemY = centerY + offsetY * Vars.tileSize;
 
             batch.draw(
                     item.item.region,
