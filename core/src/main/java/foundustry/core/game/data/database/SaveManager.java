@@ -11,6 +11,7 @@ import foundustry.types.Block;
 import foundustry.world.Building;
 import foundustry.world.Chunk;
 import foundustry.world.Tile;
+import foundustry.world.WorldGenerationSettings;
 import org.bson.Document;
 
 import java.util.*;
@@ -44,10 +45,12 @@ public class SaveManager implements AutoCloseable {
     public static class WorldData {
         public final String id;
         public final float seed;
+        public final WorldGenerationSettings settings;
 
-        public WorldData(String id, float seed) {
+        public WorldData(String id, float seed, WorldGenerationSettings settings) {
             this.id = id;
             this.seed = seed;
+            this.settings = settings;
         }
     }
 
@@ -62,13 +65,22 @@ public class SaveManager implements AutoCloseable {
             String id = document.getString("worldId");
             Number seed = document.get("seed", Number.class);
 
-            if (id == null || seed == null) {
-                return null;
-            }
+            float oreFrequency = document.get("oreFrequency", Number.class) != null
+                    ? document.get("oreFrequency", Number.class).floatValue()
+                    : 1f;
+
+            float oreVeinSize = document.get("oreVeinSize", Number.class) != null
+                    ? document.get("oreVeinSize", Number.class).floatValue()
+                    : 1f;
+
+            WorldGenerationSettings settings = new WorldGenerationSettings(
+                    oreFrequency,
+                    oreVeinSize
+            );
 
             Log.info("World loaded: " + id);
 
-            return new WorldData(id, seed.floatValue());
+            return new WorldData(id, seed.floatValue(), settings);
 
         } catch (Exception e) {
             Log.errExc("Failed to load world: " + e.getMessage());
@@ -76,16 +88,28 @@ public class SaveManager implements AutoCloseable {
         }
     }
 
+    public boolean hasWorld() {
+        return loadWorld() != null;
+    }
+
+
     public WorldData createWorld(float seed) {
+        return createWorld(seed, new WorldGenerationSettings());
+    }
+
+    public WorldData createWorld(float seed, WorldGenerationSettings settings) {
         WorldData world = new WorldData(
                 UUID.randomUUID().toString(),
-                seed
+                seed,
+                settings
         );
 
         try {
             Document document = new Document("_id", "active")
                     .append("worldId", world.id)
-                    .append("seed", world.seed);
+                    .append("seed", world.seed)
+                    .append("oreFrequency", settings.oreFrequency)
+                    .append("oreVeinSize", settings.oreVeinSize);
 
             worlds.replaceOne(
                     eq("_id", "active"),

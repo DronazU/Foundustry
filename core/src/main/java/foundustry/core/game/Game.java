@@ -1,4 +1,3 @@
-
 package foundustry.core.game;
 
 import com.badlogic.gdx.Gdx;
@@ -18,6 +17,7 @@ import foundustry.graphics.particle.ParticleShape;
 import foundustry.types.Block;
 import foundustry.ui.game.GameUI;
 import foundustry.ui.game.MainMenu;
+import foundustry.ui.game.SettingsMenu;
 import foundustry.world.Chunk;
 import foundustry.world.World;
 import foundustry.world.contentRegister.Blocks;
@@ -30,9 +30,12 @@ public class Game {
     private final Player player;
     private final SaveManager saveManager;
     private final GameState gameState = new GameState();
-    private final MainMenu mainMenu = new MainMenu(gameState);
+
+    private final MainMenu mainMenu;
+    private final SettingsMenu settingsMenu;
     private final GameUI gameUI;
 
+    private SaveManager.WorldData savedWorldData;
     private World world;
 
     private float particleTestTimer;
@@ -64,40 +67,10 @@ public class Game {
         });
 
         saveManager = new SaveManager();
+        savedWorldData = saveManager.loadWorld();
 
-        SaveManager.WorldData worldData = saveManager.loadWorld();
-        boolean newWorld = worldData == null;
-
-        if (newWorld) {
-            worldData = saveManager.createWorld(
-                    (float)Math.random() * 1000f
-            );
-        }
-
-        world = new World(
-                worldData.seed,
-                worldData.id,
-                saveManager
-        );
-
-        player.setWorld(world);
-
-        if (newWorld) {
-            setPlayerSpawn();
-        } else {
-            float[] position = saveManager.loadPosition();
-
-            if (position != null) {
-                player.unit.x = position[0];
-                player.unit.y = position[1];
-            }
-        }
-
-        Init.camera.position.set(
-                player.unit.x,
-                player.unit.y,
-                0
-        );
+        mainMenu = new MainMenu(gameState, savedWorldData != null);
+        settingsMenu = new SettingsMenu(gameState);
     }
 
     public void update() {
@@ -112,8 +85,17 @@ public class Game {
 
             if (gameState.consumeNewWorldRequest()) {
                 createNewWorld();
+            } else if (gameState.consumeContinueGameRequest()) {
+                continueGame();
+            } else if (gameState.consumeSettingsRequest()) {
+                gameState.setState(GameState.State.SETTINGS);
             }
 
+            return;
+        }
+
+        if (gameState.isSettings()) {
+            settingsMenu.update();
             return;
         }
 
@@ -161,6 +143,11 @@ public class Game {
             return;
         }
 
+        if (gameState.isSettings()) {
+            settingsMenu.render();
+            return;
+        }
+
         Init.camera.update();
 
         Init.drawBlock.render(world);
@@ -185,6 +172,7 @@ public class Game {
 
     public void dispose() {
         mainMenu.dispose();
+        settingsMenu.dispose();
         gameUI.dispose();
 
         Init.particleSystem.dispose();
@@ -199,24 +187,24 @@ public class Game {
     }
 
     private void createNewWorld() {
-        SaveManager.WorldData worldData = saveManager.createWorld(
+        savedWorldData = saveManager.createWorld(
                 (float)Math.random() * 1000f
         );
 
         world = new World(
-                worldData.seed,
-                worldData.id,
-                saveManager
+                savedWorldData.seed,
+                savedWorldData.id,
+                saveManager,
+                savedWorldData.settings
         );
 
         player.setWorld(world);
-
         setPlayerSpawn();
-
-        world.update(player.unit.x, player.unit.y);
 
         player.inventory.clear();
         giveStartingItems();
+
+        world.update(player.unit.x, player.unit.y);
 
         Init.camera.position.set(
                 player.unit.x,
@@ -228,6 +216,45 @@ public class Game {
                 player.unit.x,
                 player.unit.y
         );
+
+        gameState.setState(GameState.State.GAME);
+    }
+
+    private void continueGame() {
+        if (savedWorldData == null) {
+            savedWorldData = saveManager.loadWorld();
+        }
+
+        if (savedWorldData == null) {
+            gameState.setState(GameState.State.MENU);
+            return;
+        }
+
+        world = new World(
+                savedWorldData.seed,
+                savedWorldData.id,
+                saveManager,
+                savedWorldData.settings
+        );
+
+        player.setWorld(world);
+
+        float[] position = saveManager.loadPosition();
+
+        if (position != null) {
+            player.unit.x = position[0];
+            player.unit.y = position[1];
+        } else {
+            setPlayerSpawn();
+        }
+
+        Init.camera.position.set(
+                player.unit.x,
+                player.unit.y,
+                0
+        );
+
+        world.update(player.unit.x, player.unit.y);
 
         gameState.setState(GameState.State.GAME);
     }
@@ -252,6 +279,8 @@ public class Game {
     }
 
     private void saveGame() {
+        if (world == null) return;
+
         world.save();
 
         saveManager.savePosition(

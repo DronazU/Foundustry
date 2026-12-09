@@ -127,21 +127,10 @@ public class Tile {
     private boolean acceptsFrom(Building target, int directionX, int directionY) {
         if (target == null || !(target.block instanceof Conveyor)) return false;
 
-        int[] inputDirection;
+        int[] outputDirection = getOutputDirection(target);
 
-        if (target.block == Blocks.cornerConveyor) {
-            inputDirection = getDirection(target, 0, 1);
-        } else {
-            int[] outputDirection = getOutputDirection(target);
-
-            inputDirection = new int[]{
-                    -outputDirection[0],
-                    -outputDirection[1]
-            };
-        }
-
-        return inputDirection[0] == directionX
-                && inputDirection[1] == directionY;
+        return directionX != outputDirection[0]
+                || directionY != outputDirection[1];
     }
 
     private int[] getOutputDirection(Building building) {

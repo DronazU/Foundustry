@@ -1,3 +1,4 @@
+
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
@@ -20,15 +21,21 @@ public class Generator {
     public float seed;
 
     private static final int ORE_SPACING = 80;
-    private static final int ORE_CENTER_OFFSET = 14;
-    private static final int ORE_RADIUS = 12;
-    private static final int ORE_RADIUS_VARIATION = 2;
-
     private static final int ORE_BASE_AMOUNT = 400;
     private static final int ORE_AMOUNT_VARIATION = 900;
 
+    private final WorldGenerationSettings settings;
+
     private final Map<String, TextureRegion[]> oreVariants = new HashMap<>();
     private boolean variantsLoaded;
+
+    public Generator() {
+        this(new WorldGenerationSettings());
+    }
+
+    public Generator(WorldGenerationSettings settings) {
+        this.settings = settings;
+    }
 
     public Chunk generateChunk(int chunkX, int chunkY) {
         Chunk chunk = new Chunk(chunkX, chunkY);
@@ -86,8 +93,10 @@ public class Generator {
             return null;
         }
 
-        int cellX = Math.floorDiv(worldX, ORE_SPACING);
-        int cellY = Math.floorDiv(worldY, ORE_SPACING);
+        int spacing = getOreSpacing();
+
+        int cellX = Math.floorDiv(worldX, spacing);
+        int cellY = Math.floorDiv(worldY, spacing);
 
         for (int x = cellX - 1; x <= cellX + 1; x++) {
             for (int y = cellY - 1; y <= cellY + 1; y++) {
@@ -101,16 +110,19 @@ public class Generator {
     }
 
     private Ore generateVeinOre(int worldX, int worldY, int cellX, int cellY) {
-        float centerX = cellX * ORE_SPACING
-                + random(cellX, cellY, 1) * ORE_CENTER_OFFSET * 2f
-                - ORE_CENTER_OFFSET;
+        int spacing = getOreSpacing();
+        float centerOffset = spacing * 0.175f;
 
-        float centerY = cellY * ORE_SPACING
-                + random(cellX, cellY, 2) * ORE_CENTER_OFFSET * 2f
-                - ORE_CENTER_OFFSET;
+        float centerX = cellX * spacing
+                + random(cellX, cellY, 1) * centerOffset * 2f
+                - centerOffset;
 
-        float radius = ORE_RADIUS
-                + random(cellX, cellY, 3) * ORE_RADIUS_VARIATION;
+        float centerY = cellY * spacing
+                + random(cellX, cellY, 2) * centerOffset * 2f
+                - centerOffset;
+
+        float radius = 12f * getOreVeinSize()
+                + random(cellX, cellY, 3) * 2f * getOreVeinSize();
 
         float dx = worldX - centerX;
         float dy = worldY - centerY;
@@ -156,6 +168,15 @@ public class Generator {
         ore.region = getOreRegion(template, worldX, worldY);
 
         return ore;
+    }
+
+    private int getOreSpacing() {
+        float frequency = Math.max(0.5f, Math.min(2f, settings.oreFrequency));
+        return Math.max(1, Math.round(ORE_SPACING / frequency));
+    }
+
+    private float getOreVeinSize() {
+        return Math.max(0.5f, Math.min(2f, settings.oreVeinSize));
     }
 
     private TextureRegion getOreRegion(Ore template, int worldX, int worldY) {

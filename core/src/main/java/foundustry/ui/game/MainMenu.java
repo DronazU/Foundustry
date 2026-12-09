@@ -14,136 +14,97 @@ import foundustry.ui.uiItems.Label;
 
 public class MainMenu extends UI {
 
-    private static final String TITLE_TEXT = "Foundustry";
-    private static final String SUBTITLE_TEXT = "build · automate · expand";
-    private static final String CONTROLS_TEXT =
-            "WASD — move    R — rotate    RMB — build    E — inventory";
-    private static final String NEW_WORLD_HINT = "Press N to generate a new world";
-    private static final String VERSION_TEXT = "v1.0-SNAPSHOT";
+    private static final float BUTTON_WIDTH = 300f;
+    private static final float BUTTON_HEIGHT = 55f;
+    private static final float BUTTON_GAP = 12f;
 
-    private static final int BUTTON_COUNT = 3;
-
-    private static final float BUTTON_WIDTH = 280f;
-    private static final float BUTTON_HEIGHT = 56f;
-    private static final float BUTTON_GAP = 14f;
-
-    private static final float PANEL_PADDING = 28f;
-    private static final float PANEL_ACCENT_HEIGHT = 3f;
-    private static final float PANEL_VERTICAL_OFFSET = 40f;
-
-    private static final float TITLE_GAP = 56f;
-    private static final float SUBTITLE_GAP = 26f;
-
-    private static final float FOOTER_MARGIN = 28f;
-    private static final float FOOTER_LINE_GAP = 22f;
-
-    private static final Color BACKGROUND_COLOR = new Color(0.05f, 0.06f, 0.085f, 1f);
-    private static final Color PANEL_COLOR = new Color(0.11f, 0.12f, 0.15f, 0.94f);
-    private static final Color ACCENT_COLOR = new Color(0.24f, 0.55f, 0.95f, 1f);
-    private static final Color HOVER_COLOR = new Color(0.20f, 0.45f, 0.80f, 1f);
-    private static final Color MUTED_COLOR = new Color(0.55f, 0.60f, 0.68f, 1f);
+    private static final Color BACKGROUND_COLOR = Color.BLACK;
+    private static final Color HOVER_COLOR = new Color(0.65f, 0.65f, 0.65f, 1f);
+    private static final Color MUTED_COLOR = Color.GRAY;
 
     private final ShapeRenderer shape = new ShapeRenderer();
-
     private final GameState state;
 
-    private final float panelX;
-    private final float panelY;
-    private final float panelWidth;
-    private final float panelHeight;
-
-    public MainMenu(GameState state) {
+    public MainMenu(GameState state, boolean hasSave) {
         this.state = state;
 
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
-        panelWidth = BUTTON_WIDTH + PANEL_PADDING * 2f;
-        panelHeight = BUTTON_HEIGHT * BUTTON_COUNT
-                + BUTTON_GAP * (BUTTON_COUNT - 1)
-                + PANEL_PADDING * 2f;
-
-        panelX = (screenWidth - panelWidth) / 2f;
-        panelY = (screenHeight - panelHeight) / 2f - PANEL_VERTICAL_OFFSET;
-
         float centerX = screenWidth / 2f;
-        float buttonX = panelX + PANEL_PADDING;
-        float firstButtonY = panelY + panelHeight - PANEL_PADDING - BUTTON_HEIGHT;
+        float firstButtonY = screenHeight / 2f + 70f;
 
         Label title = new Label(
                 centerX,
-                panelY + panelHeight + TITLE_GAP,
-                TITLE_TEXT,
+                firstButtonY + 110f,
+                "FOUNDustry",
                 Fonts.Style.TITLE,
                 true
         );
 
-        Label subtitle = new Label(
-                centerX,
-                panelY + panelHeight + SUBTITLE_GAP,
-                SUBTITLE_TEXT,
-                Fonts.Style.SMALL,
-                true
+        Button continueButton = createButton(
+                centerX - BUTTON_WIDTH / 2f,
+                firstButtonY,
+                "ПРОДОЛЖИТЬ ИГРУ"
         );
-        subtitle.setColor(ACCENT_COLOR);
 
-        Button play = createButton(buttonX, firstButtonY, "PLAY");
-        Button settings = createButton(
-                buttonX,
-                firstButtonY - (BUTTON_HEIGHT + BUTTON_GAP),
-                "SETTINGS"
+        Button newGameButton = createButton(
+                centerX - BUTTON_WIDTH / 2f,
+                firstButtonY - BUTTON_HEIGHT - BUTTON_GAP,
+                "НОВАЯ ИГРА"
         );
-        Button exit = createButton(
-                buttonX,
+
+        Button settingsButton = createButton(
+                centerX - BUTTON_WIDTH / 2f,
                 firstButtonY - (BUTTON_HEIGHT + BUTTON_GAP) * 2f,
-                "EXIT"
+                "НАСТРОЙКИ"
         );
 
-        Label controls = new Label(
-                centerX,
-                FOOTER_MARGIN + FOOTER_LINE_GAP,
-                CONTROLS_TEXT,
-                Fonts.Style.SMALL,
-                true
+        Button exitButton = createButton(
+                centerX - BUTTON_WIDTH / 2f,
+                firstButtonY - (BUTTON_HEIGHT + BUTTON_GAP) * 3f,
+                "ВЫХОД"
         );
-        controls.setColor(MUTED_COLOR);
 
-        Label newWorldHint = new Label(
-                centerX,
-                FOOTER_MARGIN,
-                NEW_WORLD_HINT,
-                Fonts.Style.SMALL,
-                true
-        );
-        newWorldHint.setColor(MUTED_COLOR);
+        continueButton.setEnabled(hasSave);
 
-        Label version = new Label(
-                FOOTER_MARGIN,
-                FOOTER_MARGIN,
-                VERSION_TEXT,
-                Fonts.Style.SMALL
-        );
-        version.setColor(MUTED_COLOR);
+        if (hasSave) {
+            continueButton.onClick(button -> state.requestContinueGame());
+        }
 
-        play.onClick(button -> state.setState(GameState.State.GAME));
+        newGameButton.onClick(button -> state.requestNewWorld());
+        settingsButton.onClick(button -> state.requestSettings());
 
-        exit.onClick(button -> {
+        exitButton.onClick(button -> {
             Events.go(new EventType.GameExitEvent());
             Gdx.app.exit();
         });
 
+        Label version = new Label(
+                20f,
+                20f,
+                "v1.0-SNAPSHOT",
+                Fonts.Style.SMALL
+        );
+
+        version.setColor(MUTED_COLOR);
+
         items.add(title);
-        items.add(subtitle);
-        items.add(play);
-        items.add(settings);
-        items.add(exit);
-        items.add(controls);
-        items.add(newWorldHint);
+        items.add(continueButton);
+        items.add(newGameButton);
+        items.add(settingsButton);
+        items.add(exitButton);
         items.add(version);
     }
 
     private Button createButton(float x, float y, String text) {
-        Button button = new Button(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, text);
+        Button button = new Button(
+                x,
+                y,
+                BUTTON_WIDTH,
+                BUTTON_HEIGHT,
+                text
+        );
 
         button.setTextCentered(true);
         button.onHover(b -> b.setFillColor(HOVER_COLOR));
@@ -162,28 +123,12 @@ public class MainMenu extends UI {
 
     @Override
     public void render() {
-        drawBackground();
-        super.render();
-    }
-
-    private void drawBackground() {
         shape.begin(ShapeRenderer.ShapeType.Filled);
-
         shape.setColor(BACKGROUND_COLOR);
         shape.rect(0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-
-        shape.setColor(PANEL_COLOR);
-        shape.rect(panelX, panelY, panelWidth, panelHeight);
-
-        shape.setColor(ACCENT_COLOR);
-        shape.rect(
-                panelX,
-                panelY + panelHeight - PANEL_ACCENT_HEIGHT,
-                panelWidth,
-                PANEL_ACCENT_HEIGHT
-        );
-
         shape.end();
+
+        super.render();
     }
 
     @Override

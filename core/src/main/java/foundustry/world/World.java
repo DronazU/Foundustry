@@ -22,7 +22,16 @@ public class World {
     private final TileAction updateConveyorAction = tile -> tile.updateConveyor(this, Time.delta);
 
     public World(float seed, String worldId, SaveManager saveManager) {
-        generator = new Generator();
+        this(seed, worldId, saveManager, new WorldGenerationSettings());
+    }
+
+    public World(
+            float seed,
+            String worldId,
+            SaveManager saveManager,
+            WorldGenerationSettings settings
+    ) {
+        generator = new Generator(settings);
         generator.seed = seed;
 
         this.worldId = worldId;

@@ -1,14 +1,17 @@
-
 package foundustry.core.game;
 
 public class GameState {
     private State state = State.MENU;
+
     private boolean newWorldRequested;
+    private boolean continueGameRequested;
+    private boolean settingsRequested;
 
     public enum State {
         GAME,
         MENU,
-        PAUSE
+        PAUSE,
+        SETTINGS
     }
 
     public State getState() {
@@ -32,11 +35,15 @@ public class GameState {
     }
 
     public boolean isGame() {
-        return state != State.MENU;
+        return state == State.GAME || state == State.PAUSE;
     }
 
     public boolean isMenu() {
         return state == State.MENU;
+    }
+
+    public boolean isSettings() {
+        return state == State.SETTINGS;
     }
 
     public void requestNewWorld() {
@@ -47,6 +54,28 @@ public class GameState {
         if (!newWorldRequested) return false;
 
         newWorldRequested = false;
+        return true;
+    }
+
+    public void requestContinueGame() {
+        continueGameRequested = true;
+    }
+
+    public boolean consumeContinueGameRequest() {
+        if (!continueGameRequested) return false;
+
+        continueGameRequested = false;
+        return true;
+    }
+
+    public void requestSettings() {
+        settingsRequested = true;
+    }
+
+    public boolean consumeSettingsRequest() {
+        if (!settingsRequested) return false;
+
+        settingsRequested = false;
         return true;
     }
 }

@@ -24,6 +24,8 @@ public class Button extends UIItem {
     private final String text;
     private final TextureRegion icon;
 
+    private boolean enabled = true;
+
     private final ShapeRenderer shape;
     private final SpriteBatch batch;
 
@@ -54,7 +56,7 @@ public class Button extends UIItem {
 
     @Override
     public void update() {
-        boolean hovered = isHovered();
+        boolean hovered = enabled && isHovered();
 
         if (hovered && hoverListener != null) {
             hoverListener.accept(this);
@@ -62,7 +64,7 @@ public class Button extends UIItem {
             setDefaultButtonState();
         }
 
-        if (hovered && Gdx.input.justTouched() && clickListener != null) {
+        if (enabled && hovered && Gdx.input.justTouched() && clickListener != null) {
             clickListener.accept(this);
         }
     }
@@ -135,7 +137,12 @@ public class Button extends UIItem {
     }
 
     public void setDefaultButtonState() {
-        setFillColor(DEFAULT_COLOR);
+        setFillColor(enabled ? DEFAULT_COLOR : Color.DARK_GRAY);
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+        setDefaultButtonState();
     }
 
     @Override
