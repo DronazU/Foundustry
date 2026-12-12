@@ -19,7 +19,8 @@ public class Blocks {
     public static Block
 
     /** environment */
-    sandFloor, grass, stone, dirt, nothing, water, deepWater, sandWater, oreCoal, oreIron, oreCopper,
+    sandFloor, grass, stone, dirt, nothing, water, deepWater, sandWater, oreCoal, oreIron,
+    oreCopper, oreStone,
 
     /** logistic */
     conveyor, cornerConveyor, unloader,
@@ -50,6 +51,10 @@ public class Blocks {
         oreCopper = new Ore("ore-copper") {{
             localizedName = "Медная руда";
            itemDrop = Items.unrefinedCopper;
+        }};
+        oreStone = new Ore("ore-stone") {{
+            localizedName = "Камень";
+            itemDrop = Items.stone;
         }};
         // Environment endregion
 

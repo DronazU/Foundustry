@@ -19,6 +19,7 @@ import foundustry.ui.game.MainMenu;
 import foundustry.ui.game.NewWorldMenu;
 import foundustry.ui.game.SettingsMenu;
 import foundustry.world.Chunk;
+import foundustry.world.DayCycle;
 import foundustry.world.World;
 import foundustry.world.WorldGenerationSettings;
 import foundustry.world.contentRegister.Blocks;
@@ -35,6 +36,7 @@ public class Game {
     private final MainMenu mainMenu;
     private final SettingsMenu settingsMenu;
     private final GameUI gameUI;
+    private final DayCycle dayCycle = new DayCycle();
 
     private SaveManager.WorldData savedWorldData;
     private World world;
@@ -116,6 +118,8 @@ public class Game {
             return;
         }
 
+        dayCycle.update(Time.delta);
+
         for (Block block : Vars.blocks) {
             block.update(Time.delta);
         }
@@ -188,6 +192,7 @@ public class Game {
                     selectedBlock.canFlip && player.getBlockFlipX()
             );
         }
+        Init.dayNightRenderer.render(dayCycle.getDarkness());
 
         gameUI.render();
     }
@@ -208,6 +213,7 @@ public class Game {
         settings.save();
         saveManager.close();
         newWorldMenu.dispose();
+        Init.dayNightRenderer.dispose();
     }
 
     private void createNewWorld(WorldGenerationSettings settings) {
