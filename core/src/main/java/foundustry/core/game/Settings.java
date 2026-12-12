@@ -106,4 +106,16 @@ public class Settings {
         musicVolume = MathUtils.clamp(musicVolume, 0f, 1f);
         effectsVolume = MathUtils.clamp(effectsVolume, 0f, 1f);
     }
+
+    public void resetDefaults() {
+        for (Action action : Action.values()) {
+            keys[action.ordinal()] = action.defaultKey;
+        }
+
+        masterVolume = 1f;
+        musicVolume = 1f;
+        effectsVolume = 1f;
+
+        save();
+    }
 }

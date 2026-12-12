@@ -19,7 +19,7 @@ public class NewWorldMenu extends UI {
     private static final float MAX_VALUE = 2f;
     private static final float STEP = 0.1f;
 
-    private final ShapeRenderer shape = new ShapeRenderer();
+    private final MenuBackground background = new MenuBackground();
     private final SpriteBatch batch = new SpriteBatch();
 
     private float oreFrequency = 1f;
@@ -162,10 +162,7 @@ public class NewWorldMenu extends UI {
 
     @Override
     public void render() {
-        shape.begin(ShapeRenderer.ShapeType.Filled);
-        shape.setColor(Color.BLACK);
-        shape.rect(0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        shape.end();
+        background.render(620f, 480f);
 
         super.render();
 
@@ -194,7 +191,7 @@ public class NewWorldMenu extends UI {
     @Override
     public void dispose() {
         super.dispose();
-        shape.dispose();
+        background.dispose();
         batch.dispose();
     }
 }

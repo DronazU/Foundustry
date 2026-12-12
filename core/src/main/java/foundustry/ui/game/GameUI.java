@@ -2,6 +2,7 @@ package foundustry.ui.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import foundustry.core.game.Settings;
 import foundustry.core.game.Time;
 import foundustry.types.item.Item;
 import foundustry.ui.UI;
@@ -11,6 +12,7 @@ import foundustry.world.player.inventory.Inventory;
 
 public class GameUI extends UI {
     private final Inventory inventory;
+    private final Settings settings;
 
     private final Hotbar hotbar;
     private final InventoryUI inventoryUI;
@@ -19,10 +21,11 @@ public class GameUI extends UI {
 
     private final CraftingQueue craftingQueue = new CraftingQueue();
 
-    public GameUI(Inventory inventory) {
+    public GameUI(Inventory inventory, Settings settings) {
         this.inventory = inventory;
+        this.settings = settings;
 
-        hotbar = new Hotbar(inventory);
+        hotbar = new Hotbar(inventory, settings);
         inventoryUI = new InventoryUI(inventory, hotbar);
         craftingUI = new CraftingUI(inventory, craftingQueue);
         buildingUI = new BuildingUI(inventory);
@@ -39,7 +42,7 @@ public class GameUI extends UI {
 
     @Override
     public void update() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+        if (Gdx.input.isKeyJustPressed(settings.getKey(Settings.Action.OPEN_INVENTORY))) {
             if (buildingUI.isVisible()) {
                 closeBuilding();
             } else {

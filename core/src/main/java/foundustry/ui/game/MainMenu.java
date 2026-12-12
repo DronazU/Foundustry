@@ -22,7 +22,7 @@ public class MainMenu extends UI {
     private static final Color HOVER_COLOR = new Color(0.65f, 0.65f, 0.65f, 1f);
     private static final Color MUTED_COLOR = Color.GRAY;
 
-    private final ShapeRenderer shape = new ShapeRenderer();
+    private final MenuBackground background = new MenuBackground();
     private final GameState state;
 
     public MainMenu(GameState state, boolean hasSave) {
@@ -123,17 +123,13 @@ public class MainMenu extends UI {
 
     @Override
     public void render() {
-        shape.begin(ShapeRenderer.ShapeType.Filled);
-        shape.setColor(BACKGROUND_COLOR);
-        shape.rect(0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        shape.end();
-
+        background.render(460f, 560f);
         super.render();
     }
 
     @Override
     public void dispose() {
         super.dispose();
-        shape.dispose();
+        background.dispose();
     }
 }

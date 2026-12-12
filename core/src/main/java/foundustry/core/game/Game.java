@@ -1,7 +1,6 @@
 package foundustry.core.game;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
@@ -41,7 +40,7 @@ public class Game {
     private World world;
 
     private float particleTestTimer;
-    private Settings settings;
+    private final Settings settings;
 
     private final NewWorldMenu newWorldMenu;
 
@@ -62,7 +61,7 @@ public class Game {
         player = new Player(settings);
         giveStartingItems();
 
-        gameUI = new GameUI(player.inventory);
+        gameUI = new GameUI(player.inventory, settings);
         player.setGameUI(gameUI);
 
         Gdx.input.setInputProcessor(new InputAdapter() {
@@ -77,7 +76,7 @@ public class Game {
         savedWorldData = saveManager.loadWorld();
 
         mainMenu = new MainMenu(gameState, savedWorldData != null);
-        settingsMenu = new SettingsMenu(gameState);
+        settingsMenu = new SettingsMenu(gameState, settings);
         newWorldMenu = new NewWorldMenu(gameState);
     }
 
@@ -148,7 +147,7 @@ public class Game {
 
         Init.particleSystem.update(Time.delta);
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) {
+        if (Gdx.input.isKeyJustPressed(settings.getKey(Settings.Action.SAVE_GAME))) {
             saveGame();
         }
     }
@@ -206,6 +205,7 @@ public class Game {
         Fonts.dispose();
 
         saveGame();
+        settings.save();
         saveManager.close();
         newWorldMenu.dispose();
     }

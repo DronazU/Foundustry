@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import foundustry.core.game.Settings;
 import foundustry.graphics.Fonts;
 import foundustry.types.item.Item;
 import foundustry.ui.UI;
@@ -21,7 +22,21 @@ public class Hotbar extends UI {
     private static final float ITEM_INSET_Y = 9f;
     private static final float ITEM_SIZE = 40f;
 
+    private static final Settings.Action[] HOTBAR_ACTIONS = {
+            Settings.Action.HOTBAR_1,
+            Settings.Action.HOTBAR_2,
+            Settings.Action.HOTBAR_3,
+            Settings.Action.HOTBAR_4,
+            Settings.Action.HOTBAR_5,
+            Settings.Action.HOTBAR_6,
+            Settings.Action.HOTBAR_7,
+            Settings.Action.HOTBAR_8,
+            Settings.Action.HOTBAR_9,
+            Settings.Action.HOTBAR_10
+    };
+
     private final Inventory inventory;
+    private final Settings settings;
     private final Item[] slots = new Item[SLOT_COUNT];
 
     private final SpriteBatch batch = new SpriteBatch();
@@ -29,14 +44,15 @@ public class Hotbar extends UI {
 
     private int selectedSlot;
 
-    public Hotbar(Inventory inventory) {
+    public Hotbar(Inventory inventory, Settings settings) {
         this.inventory = inventory;
+        this.settings = settings;
     }
 
     @Override
     public void update() {
         for (int i = 0; i < SLOT_COUNT; i++) {
-            int key = i == 9 ? Input.Keys.NUM_0 : Input.Keys.NUM_1 + i;
+            int key = settings.getKey(HOTBAR_ACTIONS[i]);
 
             if (Gdx.input.isKeyJustPressed(key)) {
                 selectedSlot = i;
