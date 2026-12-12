@@ -1,3 +1,4 @@
+
 package foundustry.world.player;
 
 import com.badlogic.gdx.Gdx;
@@ -5,6 +6,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import foundustry.core.Vars;
+import foundustry.core.game.Settings;
 import foundustry.core.game.Time;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
@@ -27,9 +29,11 @@ public class Player {
     private static final float MIN_ZOOM = 0.5f;
     private static final float MAX_ZOOM = 3f;
     private static final float TICKS_PER_SECOND = 60f;
+
     private boolean blockFlipX = false;
 
     public final Inventory inventory = new Inventory();
+    private final Settings settings;
 
     public UnitType unit = UnitTypes.constructionDrone;
 
@@ -38,6 +42,10 @@ public class Player {
     private int blockRotation = 0;
 
     private final Vector3 mouseTile = new Vector3();
+
+    public Player(Settings settings) {
+        this.settings = settings;
+    }
 
     public void handleInput() {
         handleZoom();
@@ -48,12 +56,19 @@ public class Player {
             return;
         }
 
-        if (Gdx.input.isKeyPressed(Input.Keys.SPACE)) {
+        if (Gdx.input.isKeyPressed(settings.getKey(Settings.Action.FLY))) {
             unit.flying = true;
         }
 
-        float moveX = movementAxis(Input.Keys.A, Input.Keys.D);
-        float moveY = movementAxis(Input.Keys.S, Input.Keys.W);
+        float moveX = movementAxis(
+                Settings.Action.MOVE_LEFT,
+                Settings.Action.MOVE_RIGHT
+        );
+
+        float moveY = movementAxis(
+                Settings.Action.MOVE_DOWN,
+                Settings.Action.MOVE_UP
+        );
 
         float length = (float)Math.sqrt(moveX * moveX + moveY * moveY);
 
@@ -62,11 +77,13 @@ public class Player {
             moveY /= length;
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.R) && canRotateSelectedBlock()) {
+        if (Gdx.input.isKeyJustPressed(settings.getKey(Settings.Action.ROTATE_BLOCK))
+                && canRotateSelectedBlock()) {
             blockRotation = (blockRotation + 90) % 360;
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F) && canFlipSelectedBlock()) {
+        if (Gdx.input.isKeyJustPressed(settings.getKey(Settings.Action.FLIP_BLOCK))
+                && canFlipSelectedBlock()) {
             blockFlipX = !blockFlipX;
         }
 
@@ -80,7 +97,6 @@ public class Player {
         handleInput();
         build();
     }
-
 
     public void build() {
         if (world == null || gameUI == null) {
@@ -159,11 +175,11 @@ public class Player {
     }
 
     private void handleZoom() {
-        if (Gdx.input.isKeyPressed(Input.Keys.EQUALS)) {
+        if (Gdx.input.isKeyPressed(settings.getKey(Settings.Action.ZOOM_IN))) {
             camera.zoom += ZOOM_SPEED * Time.delta;
         }
 
-        if (Gdx.input.isKeyPressed(Input.Keys.MINUS)) {
+        if (Gdx.input.isKeyPressed(settings.getKey(Settings.Action.ZOOM_OUT))) {
             camera.zoom -= ZOOM_SPEED * Time.delta;
         }
 
@@ -196,10 +212,10 @@ public class Player {
             return;
         }
 
-        boolean a = Gdx.input.isKeyPressed(Input.Keys.A);
-        boolean d = Gdx.input.isKeyPressed(Input.Keys.D);
-        boolean w = Gdx.input.isKeyPressed(Input.Keys.W);
-        boolean s = Gdx.input.isKeyPressed(Input.Keys.S);
+        boolean a = Gdx.input.isKeyPressed(settings.getKey(Settings.Action.MOVE_LEFT));
+        boolean d = Gdx.input.isKeyPressed(settings.getKey(Settings.Action.MOVE_RIGHT));
+        boolean w = Gdx.input.isKeyPressed(settings.getKey(Settings.Action.MOVE_UP));
+        boolean s = Gdx.input.isKeyPressed(settings.getKey(Settings.Action.MOVE_DOWN));
 
         float targetAngle = MathUtils.atan2(
                 (a ? 1 : 0) - (d ? 1 : 0),
@@ -237,11 +253,11 @@ public class Player {
                 && item.placeableBlock.canRotate;
     }
 
-    private static float movementAxis(int negativeKey, int positiveKey) {
+    private float movementAxis(Settings.Action negative, Settings.Action positive) {
         float axis = 0f;
 
-        if (Gdx.input.isKeyPressed(negativeKey)) axis -= 1f;
-        if (Gdx.input.isKeyPressed(positiveKey)) axis += 1f;
+        if (Gdx.input.isKeyPressed(settings.getKey(negative))) axis -= 1f;
+        if (Gdx.input.isKeyPressed(settings.getKey(positive))) axis += 1f;
 
         return axis;
     }

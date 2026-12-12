@@ -11,7 +11,8 @@ public class GameState {
         GAME,
         MENU,
         PAUSE,
-        SETTINGS
+        SETTINGS,
+        NEW_WORLD_SETTINGS
     }
 
     public State getState() {
@@ -44,6 +45,10 @@ public class GameState {
 
     public boolean isSettings() {
         return state == State.SETTINGS;
+    }
+
+    public boolean isNewWorldSettings() {
+        return state == State.NEW_WORLD_SETTINGS;
     }
 
     public void requestNewWorld() {

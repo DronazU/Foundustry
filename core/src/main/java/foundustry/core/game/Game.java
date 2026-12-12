@@ -17,9 +17,11 @@ import foundustry.graphics.particle.ParticleShape;
 import foundustry.types.Block;
 import foundustry.ui.game.GameUI;
 import foundustry.ui.game.MainMenu;
+import foundustry.ui.game.NewWorldMenu;
 import foundustry.ui.game.SettingsMenu;
 import foundustry.world.Chunk;
 import foundustry.world.World;
+import foundustry.world.WorldGenerationSettings;
 import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentRegister.Items;
 import foundustry.world.contentRegister.Recipes;
@@ -39,6 +41,9 @@ public class Game {
     private World world;
 
     private float particleTestTimer;
+    private Settings settings;
+
+    private final NewWorldMenu newWorldMenu;
 
     public Game() {
         Fonts.load();
@@ -52,7 +57,9 @@ public class Game {
         Recipes.load();
         UnitTypes.load();
 
-        player = new Player();
+        settings = new Settings();
+
+        player = new Player(settings);
         giveStartingItems();
 
         gameUI = new GameUI(player.inventory);
@@ -71,6 +78,7 @@ public class Game {
 
         mainMenu = new MainMenu(gameState, savedWorldData != null);
         settingsMenu = new SettingsMenu(gameState);
+        newWorldMenu = new NewWorldMenu(gameState);
     }
 
     public void update() {
@@ -84,11 +92,21 @@ public class Game {
             mainMenu.update();
 
             if (gameState.consumeNewWorldRequest()) {
-                createNewWorld();
+                gameState.setState(GameState.State.NEW_WORLD_SETTINGS);
             } else if (gameState.consumeContinueGameRequest()) {
                 continueGame();
             } else if (gameState.consumeSettingsRequest()) {
                 gameState.setState(GameState.State.SETTINGS);
+            }
+
+            return;
+        }
+
+        if (gameState.isNewWorldSettings()) {
+            newWorldMenu.update();
+
+            if (newWorldMenu.consumeCreateRequest()) {
+                createNewWorld(newWorldMenu.getSettings());
             }
 
             return;
@@ -143,6 +161,11 @@ public class Game {
             return;
         }
 
+        if (gameState.isNewWorldSettings()) {
+            newWorldMenu.render();
+            return;
+        }
+
         if (gameState.isSettings()) {
             settingsMenu.render();
             return;
@@ -184,11 +207,13 @@ public class Game {
 
         saveGame();
         saveManager.close();
+        newWorldMenu.dispose();
     }
 
-    private void createNewWorld() {
+    private void createNewWorld(WorldGenerationSettings settings) {
         savedWorldData = saveManager.createWorld(
-                (float)Math.random() * 1000f
+                (float)Math.random() * 1000f,
+                settings
         );
 
         world = new World(
