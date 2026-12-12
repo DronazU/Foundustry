@@ -13,9 +13,9 @@ public class Items {
             /** environment */
             unrefinedCopper, unrefinedIron, stone, coal,
             /** materials region */
-            copperIngot, ironIngot,
+            copperIngot, ironIngot, copperPlate, ironPlate, stoneBrick, glass, sand,
             /** items */
-            conveyor, cornerConveyor, unloader, stoneFurnace, solidFuelDrill
+            conveyor, cornerConveyor, unloader, stoneFurnace, solidFuelDrill, tier1_assembler, lantern
                     ;
 
     public static void load() {
@@ -52,6 +52,31 @@ public class Items {
 
         ironIngot = new Item("iron-ingot") {{
             localizedName = "Железный слиток";
+            inventoryCraftable = false;
+        }};
+
+        copperPlate = new Item("copper-plate") {{
+            localizedName = "Медная пластина";
+            inventoryCraftable = false;
+        }};
+
+        ironPlate = new Item("iron-plate") {{
+            localizedName = "Железная пластина";
+            inventoryCraftable = false;
+        }};
+
+        stoneBrick = new Item("stone-brick") {{
+            localizedName = "Кирпич";
+            inventoryCraftable = false;
+        }};
+
+        glass = new Item("glass") {{
+            localizedName = "Стекло";
+            inventoryCraftable = false;
+        }};
+
+        sand = new Item("item-sand") {{
+            localizedName = "Песок";
             inventoryCraftable = false;
         }};
         // materials endregion
@@ -93,6 +118,15 @@ public class Items {
             craftTime = 10f;
             category = Category.PRODUCTION;
         }};
+
+        tier1_assembler = new Item("tier1_assembler") {{
+            requirements
+                    .with(stone, 10)
+                    .with(unrefinedCopper, 8)
+                    .with(unrefinedIron, 12);
+            craftTime = 8f;
+            category = Category.PRODUCTION;
+        }};
         // items endregion
 
         for (Item item : Vars.items) {
@@ -108,12 +142,16 @@ public class Items {
         unloader.placeableBlock = Blocks.unloader;
         stoneFurnace.placeableBlock = Blocks.stoneFurnace;
         solidFuelDrill.placeableBlock = Blocks.solidFuelDrill;
+        tier1_assembler.placeableBlock = Blocks.tier1_assembler;
+        lantern.placeableBlock = Blocks.lantern;
 
         conveyor.localizedName = Blocks.conveyor.localizedName;
         cornerConveyor.localizedName = Blocks.cornerConveyor.localizedName;
         unloader.localizedName = Blocks.unloader.localizedName;
         stoneFurnace.localizedName = Blocks.stoneFurnace.localizedName;
         solidFuelDrill.localizedName = Blocks.solidFuelDrill.localizedName;
+        tier1_assembler.localizedName = Blocks.tier1_assembler.localizedName;
+        lantern.localizedName = Blocks.lantern.localizedName;
     }
 
     public static Item getByBlock(Block block) {

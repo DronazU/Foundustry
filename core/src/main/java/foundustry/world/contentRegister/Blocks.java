@@ -26,7 +26,7 @@ public class Blocks {
     conveyor, cornerConveyor, unloader,
 
     /** production */
-    stoneFurnace, solidFuelDrill
+    stoneFurnace, solidFuelDrill, tier1_assembler, lantern
     ;
 
     public static void load() {
@@ -89,6 +89,12 @@ public class Blocks {
            fuelConsumption = 120f;
            category = Category.PRODUCTION;
         }};
+        tier1_assembler = new GenericCrafter("assembler", ProductionType.ASSEMBLER) {{
+            localizedName = "Сборщик 1";
+            size = 2;
+            fuelConsumption = 160f;
+        }};
+        lantern = new GenericCrafter("lantern", ProductionType.FURNACE);
         // Production endregion
 
         for (Block block : Vars.blocks) {
