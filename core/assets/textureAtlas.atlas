@@ -410,6 +410,13 @@ square-shadow
   orig: 32, 32
   offset: 0, 0
   index: -1
+coal
+  rotate: false
+  xy: 1382, 92
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
 copper-ingot
   rotate: false
   xy: 1960, 92
@@ -452,16 +459,16 @@ item-sand
   orig: 32, 32
   offset: 0, 0
   index: -1
-coal
+item-stone
   rotate: false
-  xy: 1382, 92
+  xy: 926, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
-item-stone
+stone-brick
   rotate: false
-  xy: 926, 26
+  xy: 1552, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
@@ -476,13 +483,6 @@ unrefined-copper
 unrefined-iron
   rotate: false
   xy: 1892, 58
-  size: 32, 32
-  orig: 32, 32
-  offset: 0, 0
-  index: -1
-stone-brick
-  rotate: false
-  xy: 1552, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0

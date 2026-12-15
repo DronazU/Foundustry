@@ -37,8 +37,7 @@ public class GenericCrafter extends Block {
         workingRegions.clear();
         workingRegions.addAll(Atlas.findRegions(name + "_animation"));
 
-        workingRegions.sort((first, second) ->
-                Integer.compare(first.index, second.index));
+        workingRegions.sort((first, second) -> Integer.compare(first.index, second.index));
     }
 
     public TextureRegion getWorkingRegion(float time) {

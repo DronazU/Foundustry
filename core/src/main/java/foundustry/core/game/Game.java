@@ -7,6 +7,8 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import foundustry.core.Init;
 import foundustry.core.Vars;
+import foundustry.core.audio.Audio;
+import foundustry.core.audio.Soundtracks;
 import foundustry.core.game.data.GameFiles;
 import foundustry.core.game.data.database.SaveManager;
 import foundustry.graphics.Atlas;
@@ -46,19 +48,22 @@ public class Game {
 
     private final NewWorldMenu newWorldMenu;
 
+    private boolean wasPlaying;
+
     public Game() {
         Fonts.load();
         Atlas.load();
         Init.init();
         GameFiles.init();
 
+        settings = new Settings();
+        Audio.init(settings);
+
         Items.load();
         Blocks.load();
         Items.init();
         Recipes.load();
         UnitTypes.load();
-
-        settings = new Settings();
 
         player = new Player(settings);
         giveStartingItems();
@@ -84,6 +89,16 @@ public class Game {
 
     public void update() {
         Time.update();
+
+        updateAudio();
+
+        boolean playing = gameState.isPlaying();
+
+        if (wasPlaying && !playing && world != null) {
+            world.stopBuildingSounds();
+        }
+
+        wasPlaying = playing;
 
         if (gameState.isPaused()) {
             return;
@@ -192,15 +207,27 @@ public class Game {
                     selectedBlock.canFlip && player.getBlockFlipX()
             );
         }
+
         Init.dayNightRenderer.render(dayCycle.getDarkness());
 
         gameUI.render();
     }
 
     public void dispose() {
+        if (world != null) {
+            world.stopBuildingSounds();
+        }
+
+        saveGame();
+        settings.save();
+        saveManager.close();
+
+        Audio.dispose();
+
         mainMenu.dispose();
         settingsMenu.dispose();
         gameUI.dispose();
+        newWorldMenu.dispose();
 
         Init.particleSystem.dispose();
 
@@ -209,10 +236,6 @@ public class Game {
         Init.drawUnit.dispose();
         Fonts.dispose();
 
-        saveGame();
-        settings.save();
-        saveManager.close();
-        newWorldMenu.dispose();
         Init.dayNightRenderer.dispose();
     }
 
@@ -221,6 +244,10 @@ public class Game {
                 (float)Math.random() * 1000f,
                 settings
         );
+
+        if (world != null) {
+            world.stopBuildingSounds();
+        }
 
         world = new World(
                 savedWorldData.seed,
@@ -259,6 +286,10 @@ public class Game {
         if (savedWorldData == null) {
             gameState.setState(GameState.State.MENU);
             return;
+        }
+
+        if (world != null) {
+            world.stopBuildingSounds();
         }
 
         world = new World(
@@ -318,5 +349,17 @@ public class Game {
                 player.unit.x,
                 player.unit.y
         );
+    }
+
+    private void updateAudio() {
+        if (gameState.isMenu()
+                || gameState.isSettings()
+                || gameState.isNewWorldSettings()) {
+            Soundtracks.playMenu();
+        } else if (gameState.isPlaying()) {
+            Soundtracks.playGame();
+        } else {
+            Soundtracks.stopAll();
+        }
     }
 }

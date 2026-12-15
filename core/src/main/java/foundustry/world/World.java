@@ -176,6 +176,7 @@ public class World {
         }
 
         Building building = tile.build;
+        building.stopSounds();
 
         for (int x = 0; x < building.getSize(); x++) {
             for (int y = 0; y < building.getSize(); y++) {
@@ -204,5 +205,13 @@ public class World {
         }
 
         return building;
+    }
+
+    public void stopBuildingSounds() {
+        forEachTile(tile -> {
+            if (tile.isBuildingAnchor()) {
+                tile.build.stopSounds();
+            }
+        });
     }
 }

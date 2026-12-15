@@ -41,18 +41,27 @@ public class Drill extends Block {
     public void update(Building building, World world, float delta) {
         transferOutput(building, world);
 
-        if (drillSpeed <= 0f) return;
+        if (drillSpeed <= 0f) {
+            building.updateLoopSound(false);
+            return;
+        }
 
         DrillState state = getState(building);
 
         if (!hasOre(building, world)) {
             state.drillProgress = 0f;
+            building.updateLoopSound(false);
             return;
         }
 
         float productionDelta = building.updateFuel(delta);
 
-        if (productionDelta <= 0f) return;
+        if (productionDelta <= 0f) {
+            building.updateLoopSound(false);
+            return;
+        }
+
+        building.updateLoopSound(true);
 
         float productionSpeed = productionDelta * drillSpeed;
 
@@ -66,6 +75,7 @@ public class Drill extends Block {
         while (state.drillProgress >= 1f) {
             if (!mineOre(building, world)) {
                 state.drillProgress = 0f;
+                building.updateLoopSound(false);
                 return;
             }
 

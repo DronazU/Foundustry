@@ -2,6 +2,7 @@ package foundustry.world.contentRegister;
 
 import com.badlogic.gdx.utils.Array;
 import foundustry.core.Vars;
+import foundustry.core.audio.Sounds;
 import foundustry.log.Log;
 import foundustry.types.Block;
 import foundustry.types.Category;
@@ -81,6 +82,8 @@ public class Blocks {
            localizedName = "Каменная печь";
            size = 2;
            fuelConsumption = 240f;
+           loopSound = Sounds.loopFurnace;
+           loopSoundVolume = 0.6f;
         }};
         solidFuelDrill = new Drill("solid-fuel-drill") {{
            localizedName = "Твёрдотопливный бур";
@@ -88,10 +91,12 @@ public class Blocks {
            size = 3;
            fuelConsumption = 120f;
            category = Category.PRODUCTION;
+           loopSound = Sounds.loopDrill;
+           loopSoundVolume = 0.65f;
         }};
-        tier1_assembler = new GenericCrafter("assembler", ProductionType.ASSEMBLER) {{
+        tier1_assembler = new GenericCrafter("tier1_assembler", ProductionType.ASSEMBLER) {{
             localizedName = "Сборщик 1";
-            size = 2;
+            size = 3;
             fuelConsumption = 160f;
         }};
         lantern = new GenericCrafter("lantern", ProductionType.FURNACE);

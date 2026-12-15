@@ -5,9 +5,9 @@ import foundustry.core.Vars;
 public class Sounds {
 
     public static Sound
-    // game
-    loopDrill,
-    loopFurnace,
+            // game
+            loopDrill,
+            loopFurnace,
     // ui
     buttonClick
             ;
@@ -16,22 +16,28 @@ public class Sounds {
 
     public static void load() {
         // game region
-        loopDrill = new Sound("");
-        loopFurnace = new Sound("");
+        loopDrill = new Sound("audio/sounds/loop-drill.ogg");
+        loopFurnace = new Sound("audio/sounds/loop-furnace.ogg");
         // game endregion
 
         // ui region
-        buttonClick = new Sound("");
+        buttonClick = new Sound("audio/sounds/button-click.ogg");
         // ui endregion
 
-        for (Sound sound : Vars.sounds) sound.load();
+        for (Sound sound : Vars.sounds) {
+            sound.load();
+        }
     }
 
     public static void updateVolume() {
-        for (Sound sound : Vars.sounds) sound.updateVolume();
+        for (Sound sound : Vars.sounds) {
+            sound.updateVolume();
+        }
     }
 
     public static void dispose() {
-        for (Sound sound : Vars.sounds) sound.dispose();
+        for (Sound sound : Vars.sounds) {
+            sound.dispose();
+        }
     }
 }

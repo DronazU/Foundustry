@@ -2,6 +2,7 @@ package foundustry.types;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import foundustry.core.Vars;
+import foundustry.core.audio.Sound;
 import foundustry.graphics.Atlas;
 import foundustry.types.item.ItemStackList;
 
@@ -17,6 +18,8 @@ public class Block {
     public ItemStackList consumes = new ItemStackList();
     public ItemStackList output = new ItemStackList();
     public TextureRegion region;
+    public Sound loopSound;
+    public float loopSoundVolume = 1f;
 
     public Block(String name) {
         this.name = name;

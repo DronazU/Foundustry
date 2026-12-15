@@ -1,6 +1,7 @@
 package foundustry.world;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import foundustry.core.audio.Sound;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
@@ -34,6 +35,9 @@ public class Building {
     public boolean isCrafting;
 
     public Object blockData;
+
+    private Sound activeLoopSound;
+    private long activeLoopSoundId = -1L;
 
     public Building(Block block, int tileX, int tileY, int rotation, boolean flipX) {
         this.block = block;
@@ -87,26 +91,35 @@ public class Building {
 
         if (block instanceof GenericCrafter && currentRecipe == null) {
             animationTime = 0f;
+            updateLoopSound(false);
             return;
         }
 
         if (!(block instanceof GenericCrafter)
                 || currentRecipe == null
                 || currentRecipe.craftTime <= 0f) {
+            updateLoopSound(false);
             return;
         }
 
         if (!isCrafting && !inputInventory.canRemoveAll(currentRecipe.inputs)) {
+            updateLoopSound(false);
             return;
         }
 
         delta = updateFuel(delta);
 
-        if (delta <= 0f) return;
+        if (delta <= 0f) {
+            updateLoopSound(false);
+            return;
+        }
+
+        updateLoopSound(true);
 
         while (delta > 0f) {
             if (!isCrafting) {
                 if (!inputInventory.removeAll(currentRecipe.inputs)) {
+                    updateLoopSound(false);
                     return;
                 }
 
@@ -130,6 +143,8 @@ public class Building {
                 isCrafting = false;
             }
         }
+
+        updateLoopSound(isCrafting);
     }
 
     public TextureRegion getDrawRegion() {
@@ -290,4 +305,35 @@ public class Building {
         return world.getTile(tileX, tileY);
     }
 
+    public void updateLoopSound(boolean active) {
+        if (!active || block.loopSound == null) {
+            stopLoopSound();
+            return;
+        }
+
+        if (activeLoopSound != block.loopSound) {
+            stopLoopSound();
+
+            activeLoopSound = block.loopSound;
+            activeLoopSoundId = activeLoopSound.loop(block.loopSoundVolume);
+        } else if (activeLoopSoundId >= 0L) {
+            activeLoopSound.setLoopVolume(
+                    activeLoopSoundId,
+                    block.loopSoundVolume
+            );
+        }
+    }
+
+    public void stopSounds() {
+        stopLoopSound();
+    }
+
+    private void stopLoopSound() {
+        if (activeLoopSound != null && activeLoopSoundId >= 0L) {
+            activeLoopSound.stop(activeLoopSoundId);
+        }
+
+        activeLoopSound = null;
+        activeLoopSoundId = -1L;
+    }
 }

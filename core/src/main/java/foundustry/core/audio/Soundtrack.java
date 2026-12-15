@@ -7,12 +7,14 @@ import foundustry.core.Vars;
 public class Soundtrack {
 
     private final String path;
-    private final boolean looping = false;
+    private final boolean looping;
 
     private Music music;
 
-    public Soundtrack(String path) {
+    public Soundtrack(String path, boolean looping) {
         this.path = path;
+        this.looping = looping;
+
         Vars.soundtracks.add(this);
     }
 
@@ -33,15 +35,9 @@ public class Soundtrack {
     }
 
     public void stop() {
-        if (music == null || !music.isPlaying()) return;
-
-        music.stop();
-    }
-
-    public void setLooping(boolean looping) {
         if (music == null) return;
 
-        music.setLooping(looping);
+        music.stop();
     }
 
     public boolean isPlaying() {
