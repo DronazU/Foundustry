@@ -127,6 +127,12 @@ public class Items {
             craftTime = 8f;
             category = Category.PRODUCTION;
         }};
+
+        lantern = new Item("lantern") {{
+            localizedName = "Фонарь";
+            inventoryCraftable = false;
+            category = Category.POWER;
+        }};
         // items endregion
 
         for (Item item : Vars.items) {
