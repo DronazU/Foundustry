@@ -357,7 +357,7 @@ public class Game {
                 || gameState.isNewWorldSettings()) {
             Soundtracks.playMenu();
         } else if (gameState.isPlaying()) {
-            Soundtracks.playGame();
+            Soundtracks.updateGame(Time.delta);
         } else {
             Soundtracks.stopAll();
         }

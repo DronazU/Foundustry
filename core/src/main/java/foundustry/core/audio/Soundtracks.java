@@ -12,7 +12,10 @@ public class Soundtracks {
     // menu
     menuTheme1,
     // game
-    gameTheme1, gameTheme2, gameTheme3, gameTheme4, gameTheme5;
+    gameTheme1, gameTheme2, gameTheme3, gameTheme4, gameTheme5, gameTheme6, gameTheme7, gameTheme8, gameTheme9, gameTheme10,
+    gameTheme11, gameTheme12, gameTheme13, gameTheme14, gameTheme15, gameTheme16, gameTheme17, gameTheme18, gameTheme19, gameTheme20,
+    gameTheme21, gameTheme22;
+            ;
 
     private static Soundtrack current;
 
@@ -22,13 +25,32 @@ public class Soundtracks {
     private Soundtracks() { }
 
     public static void load() {
-        menuTheme1 = new Soundtrack("audio/music/menu-theme-1.ogg", true);
+        // menu
+        menuTheme1 = new Soundtrack("audio/soundtracks/menuTheme1.ogg", true);
 
-        gameTheme1 = new Soundtrack("audio/music/game-theme-1.ogg", false);
-        gameTheme2 = new Soundtrack("audio/music/game-theme-2.ogg", false);
-        gameTheme3 = new Soundtrack("audio/music/game-theme-3.ogg", false);
-        gameTheme4 = new Soundtrack("audio/music/game-theme-4.ogg", false);
-        gameTheme5 = new Soundtrack("audio/music/game-theme-5.ogg", false);
+        // ambient
+        gameTheme1 = new Soundtrack("audio/soundtracks/ambient/after-the-crash.ogg", false);
+        gameTheme2 = new Soundtrack("audio/soundtracks/ambient/anomaly.ogg", false);
+        gameTheme3 = new Soundtrack("audio/soundtracks/ambient/are-we-alone.ogg", false);
+        gameTheme4 = new Soundtrack("audio/soundtracks/ambient/automation.ogg", false);
+        gameTheme5 = new Soundtrack("audio/soundtracks/ambient/beyond-factory-outskirts.ogg", false);
+        gameTheme6 = new Soundtrack("audio/soundtracks/ambient/conseqs-discrepancy.ogg", false);
+        gameTheme7 = new Soundtrack("audio/soundtracks/ambient/efficiency-program.ogg", false);
+        gameTheme8 = new Soundtrack("audio/soundtracks/ambient/expansion.ogg", false);
+        gameTheme9 = new Soundtrack("audio/soundtracks/ambient/first-light.ogg", false);
+        gameTheme10 = new Soundtrack("audio/soundtracks/ambient/gathering-horizon.ogg", false);
+        gameTheme11 = new Soundtrack("audio/soundtracks/ambient/main-menu.ogg", false);
+        gameTheme12 = new Soundtrack("audio/soundtracks/ambient/pollution.ogg", false);
+        gameTheme13 = new Soundtrack("audio/soundtracks/ambient/research-and-minerals.ogg", false);
+        gameTheme14 = new Soundtrack("audio/soundtracks/ambient/resource-deficiency.ogg", false);
+        gameTheme15 = new Soundtrack("audio/soundtracks/ambient/sentient.ogg", false);
+        gameTheme16 = new Soundtrack("audio/soundtracks/ambient/solar-intervention.ogg", false);
+        gameTheme17 = new Soundtrack("audio/soundtracks/ambient/swell-pad.ogg", false);
+        gameTheme18 = new Soundtrack("audio/soundtracks/ambient/the-oil-industry.ogg", false);
+        gameTheme19 = new Soundtrack("audio/soundtracks/ambient/the-right-tools.ogg", false);
+        gameTheme20 = new Soundtrack("audio/soundtracks/ambient/the-search-for-iron.ogg", false);
+        gameTheme21 = new Soundtrack("audio/soundtracks/ambient/transmit.ogg", false);
+        gameTheme22 = new Soundtrack("audio/soundtracks/ambient/turbine-dynamics.ogg", false);
 
         for (Soundtrack soundtrack : Vars.soundtracks) {
             soundtrack.load();
