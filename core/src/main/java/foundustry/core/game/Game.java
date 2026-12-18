@@ -172,7 +172,7 @@ public class Game {
 
         Block selectedBlock = player.getSelectedBlock();
 
-        if (selectedBlock != null) {
+        if (selectedBlock != null && !player.isDraggingConveyor()) {
             Init.drawBlock.renderPreview(
                     world,
                     selectedBlock,

@@ -22,7 +22,8 @@ public class World {
     private float spawnX = Chunk.SIZE * Vars.tileSize / 2f;
     private float spawnY = Chunk.SIZE * Vars.tileSize / 2f;
 
-    private final TileAction updateConveyorAction = tile -> tile.updateConveyor(this, Time.delta);
+    private final TileAction moveConveyorAction = tile -> tile.moveConveyorItems(Time.delta);
+    private final TileAction transferConveyorAction = tile -> tile.transferConveyorItems(this);
 
     public World(float seed, String worldId, SaveManager saveManager) {
         this(seed, worldId, saveManager, new WorldGenerationSettings());
@@ -54,7 +55,8 @@ public class World {
             }
         }
 
-        forEachTile(updateConveyorAction);
+        forEachTile(moveConveyorAction);
+        forEachTile(transferConveyorAction);
         forEachTile(updateBuildingAction);
     }
 

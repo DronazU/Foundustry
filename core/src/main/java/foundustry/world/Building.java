@@ -19,8 +19,8 @@ public class Building {
     public final int tileX;
     public final int tileY;
 
-    public final int rotation;
-    public final boolean flipX;
+    public int rotation;
+    public boolean flipX;
     public float animationTime;
 
     public final Inventory inputInventory = new Inventory();
@@ -258,6 +258,8 @@ public class Building {
     private void transferOutput(World world) {
         for (int side = 0; side < 4; side++) {
             int expectedRotation = side * 90;
+            int directionX = side == 0 ? 1 : side == 2 ? -1 : 0;
+            int directionY = side == 1 ? 1 : side == 3 ? -1 : 0;
 
             for (int i = 0; i < getSize(); i++) {
                 Tile outputTile = getOutputTile(world, side, i);
@@ -270,7 +272,7 @@ public class Building {
                         : outputInventory.getItems().entrySet()) {
                     if (entry.getValue() <= 0) continue;
 
-                    if (!outputTile.addConveyorItem(entry.getKey())) return;
+                    if (!outputTile.addConveyorItem(entry.getKey(), directionX, directionY)) return;
 
                     outputInventory.remove(entry.getKey(), 1);
                     return;

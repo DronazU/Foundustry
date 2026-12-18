@@ -128,6 +128,8 @@ public class Drill extends Block {
     private void transferOutput(Building building, World world) {
         for (int side = 0; side < 4; side++) {
             int expectedRotation = side * 90;
+            int directionX = side == 0 ? 1 : side == 2 ? -1 : 0;
+            int directionY = side == 1 ? 1 : side == 3 ? -1 : 0;
 
             for (int i = 0; i < building.getSize(); i++) {
                 Tile outputTile = getOutputTile(building, world, side, i);
@@ -140,7 +142,7 @@ public class Drill extends Block {
                         : building.outputInventory.getItems().entrySet()) {
                     if (entry.getValue() <= 0) continue;
 
-                    if (!outputTile.addConveyorItem(entry.getKey())) return;
+                    if (!outputTile.addConveyorItem(entry.getKey(), directionX, directionY)) return;
 
                     building.outputInventory.remove(entry.getKey(), 1);
                     return;

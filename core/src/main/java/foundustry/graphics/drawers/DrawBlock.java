@@ -8,6 +8,7 @@ import foundustry.types.Block;
 import foundustry.world.Building;
 import foundustry.world.TileAction;
 import foundustry.world.World;
+import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.production.Drill;
 
 public class DrawBlock extends Drawer {
@@ -17,8 +18,6 @@ public class DrawBlock extends Drawer {
     private final TileAction drawFloors = tile -> tile.drawFloor(batch);
     private final TileAction drawOres = tile -> tile.drawOre(batch);
     private final TileAction drawShadows = tile -> tile.drawShadow(batch);
-    private final TileAction drawBlocks = tile -> tile.drawBlock(batch);
-    private final TileAction drawConveyorItems = tile -> tile.drawConveyorItems(batch);
 
     public void render(World world) {
         if (world == null) return;
@@ -29,8 +28,8 @@ public class DrawBlock extends Drawer {
             world.forEachTile(drawFloors);
             world.forEachTile(drawOres);
             world.forEachTile(drawShadows);
-            world.forEachTile(drawBlocks);
-            world.forEachTile(drawConveyorItems);
+            world.forEachTile(tile -> tile.drawBlock(batch, world));
+            world.forEachTile(tile -> tile.drawConveyorItems(batch, world));
         } finally {
             end();
         }
@@ -48,10 +47,33 @@ public class DrawBlock extends Drawer {
 
         boolean canPlace = world.canPlaceBlock(block, tileX, tileY);
 
+        TextureRegion region = block.region;
+        int visualRotation = rotation;
+        boolean visualFlipX = flipX;
+
+        if (block instanceof Conveyor conveyor) {
+            Building preview = new Building(block, tileX, tileY, rotation, flipX);
+
+            int cornerInput = conveyor.getCornerInput(preview, world);
+
+            region = conveyor.getRegion(cornerInput);
+            visualRotation = conveyor.getVisualRotation(preview, cornerInput);
+            visualFlipX = conveyor.getVisualFlipX(preview, cornerInput);
+        }
+
         begin();
 
         try {
-            drawPreview(batch, block, tileX, tileY, rotation, flipX, canPlace);
+            drawPreview(
+                    batch,
+                    region,
+                    tileX,
+                    tileY,
+                    visualRotation,
+                    visualFlipX,
+                    canPlace,
+                    block.size
+            );
         } finally {
             end();
         }
@@ -144,15 +166,14 @@ public class DrawBlock extends Drawer {
 
     private void drawPreview(
             SpriteBatch batch,
-            Block block,
+            TextureRegion region,
             int x,
             int y,
             int rotation,
             boolean flipX,
-            boolean canPlace
+            boolean canPlace,
+            int blockSize
     ) {
-        TextureRegion region = block.region;
-
         if (region == null) return;
 
         previousColor.set(batch.getColor());
@@ -164,7 +185,7 @@ public class DrawBlock extends Drawer {
                 batch.setColor(1f, 0f, 0f, 0.65f);
             }
 
-            float size = Vars.tileSize * block.size;
+            float size = Vars.tileSize * blockSize;
 
             batch.draw(
                     region,

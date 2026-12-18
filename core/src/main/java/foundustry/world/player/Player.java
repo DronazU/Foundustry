@@ -23,9 +23,13 @@ import foundustry.world.World;
 import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentRegister.Items;
 import foundustry.world.contentRegister.UnitTypes;
+import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static foundustry.core.Init.camera;
 
@@ -42,6 +46,13 @@ public class Player {
     private boolean blockFlipX = false;
     private long moveSoundId = -1L;
     private float particleTimer = 0f;
+
+    private boolean draggingConveyor = false;
+    private int dragTileX;
+    private int dragTileY;
+    private int dragDirectionX;
+    private int dragDirectionY;
+    private final Set<Long> dragPlacedTiles = new HashSet<>();
 
     public final Inventory inventory = new Inventory();
     private final Settings settings;
@@ -196,6 +207,7 @@ public class Player {
         }
 
         if (gameUI.isBuildingOpen() || gameUI.isInventoryOpen()) {
+            endConveyorDrag();
             return;
         }
 
@@ -228,22 +240,31 @@ public class Player {
             return;
         }
 
-        if (!Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
-            return;
-        }
-
         Item item = gameUI.getSelectedItem();
 
         if (item == null || item.placeableBlock == null
                 || item.placeableBlock == Blocks.nothing) {
+            endConveyorDrag();
+            return;
+        }
+
+        Block selectedBlock = item.placeableBlock;
+
+        if (isDraggableConveyor(selectedBlock)) {
+            handleConveyorDrag(item, selectedBlock, tileX, tileY);
+            return;
+        }
+
+        endConveyorDrag();
+
+        if (!Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)
+                || gameUI.isMouseOverHotbar()) {
             return;
         }
 
         if (inventory.get(item) <= 0) {
             return;
         }
-
-        Block selectedBlock = item.placeableBlock;
 
         boolean placed = world.placeBlock(
                 selectedBlock,
@@ -256,6 +277,146 @@ public class Player {
         if (placed) {
             inventory.remove(item, 1);
         }
+    }
+
+    private void handleConveyorDrag(Item item, Block block, int tileX, int tileY) {
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
+            if (gameUI.isMouseOverHotbar()) {
+                return;
+            }
+
+            endConveyorDrag();
+
+            draggingConveyor = true;
+            dragTileX = tileX;
+            dragTileY = tileY;
+            dragDirectionX = 0;
+            dragDirectionY = 0;
+
+            if (inventory.get(item) > 0
+                    && placeConveyor(item, block, tileX, tileY, blockRotation)) {
+                dragPlacedTiles.add(tileKey(tileX, tileY));
+            }
+        }
+
+        if (!draggingConveyor) {
+            return;
+        }
+
+        if (!Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {
+            endConveyorDrag();
+            return;
+        }
+
+        if (gameUI.isMouseOverHotbar()) {
+            return;
+        }
+
+        while (dragTileX != tileX || dragTileY != tileY) {
+            int deltaX = tileX - dragTileX;
+            int deltaY = tileY - dragTileY;
+
+            int stepX = 0;
+            int stepY = 0;
+
+            if (deltaX != 0 && deltaY == 0) {
+                stepX = Integer.signum(deltaX);
+            } else if (deltaY != 0 && deltaX == 0) {
+                stepY = Integer.signum(deltaY);
+            } else if (dragDirectionX != 0 && deltaX != 0) {
+                stepX = Integer.signum(deltaX);
+            } else if (dragDirectionY != 0 && deltaY != 0) {
+                stepY = Integer.signum(deltaY);
+            } else if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+                stepX = Integer.signum(deltaX);
+            } else {
+                stepY = Integer.signum(deltaY);
+            }
+
+            int nextX = dragTileX + stepX;
+            int nextY = dragTileY + stepY;
+            int rotation = rotationForStep(stepX, stepY);
+
+            boolean rotatePrevious = canRotatePreviousConveyor(dragTileX, dragTileY);
+
+            if (inventory.get(item) <= 0
+                    || !placeConveyor(item, block, nextX, nextY, rotation)) {
+                endConveyorDrag();
+                return;
+            }
+
+            if (rotatePrevious) {
+                Tile previousTile = world.getTile(dragTileX, dragTileY);
+
+                if (previousTile != null && previousTile.build != null
+                        && previousTile.build.block instanceof Conveyor) {
+                    previousTile.build.rotation = rotation;
+                }
+            }
+
+            dragTileX = nextX;
+            dragTileY = nextY;
+            dragDirectionX = stepX;
+            dragDirectionY = stepY;
+
+            dragPlacedTiles.add(tileKey(nextX, nextY));
+        }
+    }
+
+    private boolean canRotatePreviousConveyor(int tileX, int tileY) {
+        if (dragPlacedTiles.contains(tileKey(tileX, tileY))) {
+            return true;
+        }
+
+        Tile tile = world.getTile(tileX, tileY);
+
+        if (tile == null || tile.build == null
+                || !(tile.build.block instanceof Conveyor)) {
+            return true;
+        }
+
+        int outputX = Conveyor.directionX(tile.build.rotation);
+        int outputY = Conveyor.directionY(tile.build.rotation);
+
+        Tile downstream = world.getTile(tileX + outputX, tileY + outputY);
+
+        return downstream == null || downstream.build == null;
+    }
+
+    private boolean placeConveyor(Item item, Block block, int tileX, int tileY, int rotation) {
+        if (inventory.get(item) <= 0) {
+            return false;
+        }
+
+        if (!world.placeBlock(block, tileX, tileY, rotation, false)) {
+            return false;
+        }
+
+        inventory.remove(item, 1);
+
+        return true;
+    }
+
+    private void endConveyorDrag() {
+        draggingConveyor = false;
+        dragDirectionX = 0;
+        dragDirectionY = 0;
+        dragPlacedTiles.clear();
+    }
+
+    private static boolean isDraggableConveyor(Block block) {
+        return block == Blocks.conveyor || block == Blocks.cornerConveyor;
+    }
+
+    private static int rotationForStep(int stepX, int stepY) {
+        if (stepX > 0) return 0;
+        if (stepX < 0) return 180;
+        if (stepY > 0) return 90;
+        return 270;
+    }
+
+    private static long tileKey(int x, int y) {
+        return ((long) x << 32) | (y & 0xffffffffL);
     }
 
     public void setGameUI(GameUI gameUI) {
@@ -487,5 +648,9 @@ public class Player {
 
     public boolean getBlockFlipX() {
         return blockFlipX;
+    }
+
+    public boolean isDraggingConveyor() {
+        return draggingConveyor;
     }
 }

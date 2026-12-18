@@ -82,13 +82,13 @@ public class Blocks {
             localizedName = "Конвейер";
 
             canRotate = true;
-            speed = 1;
+            speed = 1.5f;
         }};
         cornerConveyor = new Conveyor("conveyor_corner") {{
             localizedName = "Угловой конвейер";
-            speed = 1f;
-            canFlip = true;
+            speed = 1.5f;
             canRotate = true;
+            defaultCorner = true;
         }};
         unloader = new Unloader("unloader") {{
             localizedName = "Разгрузчик";

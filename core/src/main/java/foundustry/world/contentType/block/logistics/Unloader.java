@@ -4,7 +4,11 @@ public class Unloader extends Conveyor {
 
     public Unloader(String name) {
         super(name);
-        canFlip = true;
-        speed = 1f;
+        speed = 1.5f;
+    }
+
+    @Override
+    protected boolean usesCornerSprites() {
+        return false;
     }
 }
