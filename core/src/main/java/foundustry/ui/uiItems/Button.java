@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import foundustry.core.audio.Sounds;
 import foundustry.graphics.Fonts;
 import foundustry.ui.UIItem;
 import foundustry.ui.UiLayout;
@@ -65,6 +66,7 @@ public class Button extends UIItem {
         }
 
         if (enabled && hovered && Gdx.input.justTouched() && clickListener != null) {
+            Sounds.buttonClick.play();
             clickListener.accept(this);
         }
     }

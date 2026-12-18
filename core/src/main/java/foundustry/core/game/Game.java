@@ -2,8 +2,6 @@ package foundustry.core.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import foundustry.core.Init;
 import foundustry.core.Vars;
@@ -13,8 +11,6 @@ import foundustry.core.game.data.GameFiles;
 import foundustry.core.game.data.database.SaveManager;
 import foundustry.graphics.Atlas;
 import foundustry.graphics.Fonts;
-import foundustry.graphics.particle.Particle;
-import foundustry.graphics.particle.ParticleShape;
 import foundustry.types.Block;
 import foundustry.ui.game.GameUI;
 import foundustry.ui.game.MainMenu;
@@ -43,7 +39,6 @@ public class Game {
     private SaveManager.WorldData savedWorldData;
     private World world;
 
-    private float particleTestTimer;
     private final Settings settings;
 
     private final NewWorldMenu newWorldMenu;
@@ -143,26 +138,6 @@ public class Game {
         player.update();
 
         world.update(player.unit.x, player.unit.y);
-
-        particleTestTimer += Time.delta;
-
-        if (particleTestTimer >= 0.1f) {
-            particleTestTimer = 0f;
-
-            Init.particleSystem.add(new Particle(
-                    player.unit.x,
-                    player.unit.y,
-                    MathUtils.random(-5f, 5f),
-                    MathUtils.random(10f, 20f),
-                    1.5f,
-                    MathUtils.random(3f, 5f),
-                    2f,
-                    Color.GRAY,
-                    0.8f,
-                    -0.5f,
-                    ParticleShape.CIRCLE
-            ));
-        }
 
         Init.particleSystem.update(Time.delta);
 
@@ -332,12 +307,13 @@ public class Game {
     }
 
     private void setPlayerSpawn() {
-        player.unit.x = Chunk.SIZE * Vars.tileSize / 2f;
-        player.unit.y = Chunk.SIZE * Vars.tileSize / 2f;
+        player.unit.x = world.getSpawnX();
+        player.unit.y = world.getSpawnY();
 
         player.unit.velocityX = 0f;
         player.unit.velocityY = 0f;
         player.unit.rotation = 0f;
+        player.unit.drownProgress = 0f;
     }
 
     private void saveGame() {

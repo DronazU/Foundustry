@@ -26,6 +26,7 @@ public abstract class UnitType {
     public int size = 1;
     public float velocityX;
     public float velocityY;
+    public float drownProgress;
 
     public TextureRegion region;
 

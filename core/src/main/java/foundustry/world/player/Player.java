@@ -3,11 +3,16 @@ package foundustry.world.player;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
+import foundustry.core.Init;
 import foundustry.core.Vars;
+import foundustry.core.audio.Sounds;
 import foundustry.core.game.Settings;
 import foundustry.core.game.Time;
+import foundustry.graphics.particle.Particle;
+import foundustry.graphics.particle.ParticleShape;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.UnitType;
@@ -29,8 +34,14 @@ public class Player {
     private static final float MIN_ZOOM = 0.5f;
     private static final float MAX_ZOOM = 3f;
     private static final float TICKS_PER_SECOND = 60f;
+    private static final float MOVE_SOUND_SPEED_THRESHOLD = 5f;
+    private static final float PARTICLE_INTERVAL = 0.1f;
+    private static final float WATER_DROWN_TIME = 8f;
+    private static final float DEEP_WATER_DROWN_TIME = 4f;
 
     private boolean blockFlipX = false;
+    private long moveSoundId = -1L;
+    private float particleTimer = 0f;
 
     public final Inventory inventory = new Inventory();
     private final Settings settings;
@@ -49,16 +60,6 @@ public class Player {
 
     public void handleInput() {
         handleZoom();
-
-        if (gameUI != null && gameUI.isBuildingOpen()) {
-            unit.velocityX = 0f;
-            unit.velocityY = 0f;
-            return;
-        }
-
-        if (Gdx.input.isKeyPressed(settings.getKey(Settings.Action.FLY))) {
-            unit.flying = true;
-        }
 
         float moveX = movementAxis(
                 Settings.Action.MOVE_LEFT,
@@ -90,12 +91,103 @@ public class Player {
         applyVelocity(moveX, moveY);
         applyRotation(moveX, moveY);
 
+        float speed = (float)Math.sqrt(
+                unit.velocityX * unit.velocityX + unit.velocityY * unit.velocityY
+        );
+        boolean moving = speed > MOVE_SOUND_SPEED_THRESHOLD;
+        updateMoveSound(moving);
+        updateMoveParticles(moving, speed);
+
         camera.position.set(unit.x, unit.y, 0);
     }
 
     public void update() {
         handleInput();
+        updateDrowning();
         build();
+    }
+
+    private void updateDrowning() {
+        if (world == null) {
+            return;
+        }
+
+        int tileX = MathUtils.floor(unit.x / Vars.tileSize);
+        int tileY = MathUtils.floor(unit.y / Vars.tileSize);
+        Tile tile = world.getTile(tileX, tileY);
+        Block floor = tile == null ? null : tile.floor;
+
+        float drownTime = 0f;
+
+        if (floor == Blocks.water) {
+            drownTime = WATER_DROWN_TIME;
+        } else if (floor == Blocks.deepWater) {
+            drownTime = DEEP_WATER_DROWN_TIME;
+        }
+
+        if (drownTime <= 0f) {
+            unit.drownProgress = 0f;
+            return;
+        }
+
+        unit.drownProgress = Math.min(
+                1f,
+                unit.drownProgress + Time.delta / drownTime
+        );
+
+        if (unit.drownProgress >= 1f) {
+            kill();
+        }
+    }
+
+    private void kill() {
+        Sounds.unitExplode.play();
+        spawnExplosionParticles();
+        updateMoveSound(false);
+        respawn();
+    }
+
+    private void spawnExplosionParticles() {
+        int count = 36;
+
+        for (int i = 0; i < count; i++) {
+            float angle = MathUtils.random(0f, MathUtils.PI2);
+            float burstSpeed = MathUtils.random(40f, 170f);
+            float size = MathUtils.random(4f, 9f);
+            float lifetime = MathUtils.random(0.35f, 0.8f);
+
+            int colorIndex = MathUtils.random(0, 2);
+            Color color = colorIndex == 0
+                    ? new Color(1f, 0.55f, 0.1f, 1f)
+                    : colorIndex == 1
+                    ? new Color(1f, 0.85f, 0.25f, 1f)
+                    : new Color(0.9f, 0.25f, 0.1f, 1f);
+
+            Init.particleSystem.add(new Particle(
+                    unit.x,
+                    unit.y,
+                    MathUtils.cos(angle) * burstSpeed,
+                    MathUtils.sin(angle) * burstSpeed,
+                    lifetime,
+                    size,
+                    -4f,
+                    color,
+                    0.95f,
+                    -1.2f,
+                    ParticleShape.CIRCLE
+            ));
+        }
+    }
+
+    private void respawn() {
+        unit.x = world.getSpawnX();
+        unit.y = world.getSpawnY();
+        unit.velocityX = 0f;
+        unit.velocityY = 0f;
+        unit.rotation = 0f;
+        unit.drownProgress = 0f;
+        particleTimer = 0f;
+        camera.position.set(unit.x, unit.y, 0);
     }
 
     public void build() {
@@ -186,9 +278,66 @@ public class Player {
         camera.zoom = MathUtils.clamp(camera.zoom, MIN_ZOOM, MAX_ZOOM);
     }
 
+    private void updateMoveParticles(boolean moving, float speed) {
+        if (!moving || world == null) {
+            particleTimer = 0f;
+            return;
+        }
+
+        particleTimer += Time.delta;
+
+        while (particleTimer >= PARTICLE_INTERVAL) {
+            particleTimer -= PARTICLE_INTERVAL;
+            spawnMoveParticle(speed);
+        }
+    }
+
+    private void spawnMoveParticle(float speed) {
+        int tileX = MathUtils.floor(unit.x / Vars.tileSize);
+        int tileY = MathUtils.floor(unit.y / Vars.tileSize);
+        Tile tile = world.getTile(tileX, tileY);
+
+        if (tile == null || tile.floor == null) {
+            return;
+        }
+
+        Color floorColor = tile.floor.color;
+
+        Init.particleSystem.add(new Particle(
+                unit.x,
+                unit.y,
+                MathUtils.random(-5f, 5f),
+                MathUtils.random(10f, 20f),
+                1.5f,
+                MathUtils.random(6f, 10f),
+                3f,
+                new Color(
+                        floorColor.r * 0.45f * 1.15f,
+                        floorColor.g * 0.45f * 1.15f,
+                        floorColor.b * 0.45f * 1.15f,
+                        1f
+                ),
+                0.85f,
+                -0.35f,
+                ParticleShape.CIRCLE
+        ));
+    }
+
+    private void updateMoveSound(boolean moving) {
+        if (moving) {
+            if (moveSoundId < 0L) {
+                moveSoundId = Sounds.constructionDroneMove.loop();
+            }
+        } else if (moveSoundId >= 0L) {
+            Sounds.constructionDroneMove.stop(moveSoundId);
+            moveSoundId = -1L;
+        }
+    }
+
     private void applyVelocity(float moveX, float moveY) {
-        float targetX = moveX * unit.speed;
-        float targetY = moveY * unit.speed;
+        float speedMultiplier = getTileMoveSpeedMultiplier();
+        float targetX = moveX * unit.speed * speedMultiplier;
+        float targetY = moveY * unit.speed * speedMultiplier;
 
         unit.velocityX += (targetX - unit.velocityX)
                 * unit.accel * TICKS_PER_SECOND * Time.delta;
@@ -204,7 +353,42 @@ public class Player {
         }
 
         unit.x += unit.velocityX * Time.delta;
+
+        if (collidesWithBlock(unit.x, unit.y)) {
+            unit.x -= unit.velocityX * Time.delta;
+            unit.velocityX = 0f;
+        }
+
         unit.y += unit.velocityY * Time.delta;
+
+        if (collidesWithBlock(unit.x, unit.y)) {
+            unit.y -= unit.velocityY * Time.delta;
+            unit.velocityY = 0f;
+        }
+    }
+
+    private float getTileMoveSpeedMultiplier() {
+        if (world == null) {
+            return 1f;
+        }
+
+        int tileX = MathUtils.floor(unit.x / Vars.tileSize);
+        int tileY = MathUtils.floor(unit.y / Vars.tileSize);
+        Tile tile = world.getTile(tileX, tileY);
+
+        if (tile == null || tile.floor == null) {
+            return 1f;
+        }
+
+        return tile.floor.moveSpeedMultiplier;
+    }
+
+    private boolean collidesWithBlock(float x, float y) {
+        if (world == null) {
+            return false;
+        }
+
+        return world.collidesWithBlock(x, y, unit.size * Vars.tileSize);
     }
 
     private void applyRotation(float moveX, float moveY) {

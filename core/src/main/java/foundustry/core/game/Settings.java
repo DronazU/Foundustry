@@ -15,7 +15,6 @@ public class Settings {
         MOVE_DOWN(Input.Keys.S),
         MOVE_LEFT(Input.Keys.A),
         MOVE_RIGHT(Input.Keys.D),
-        FLY(Input.Keys.SPACE),
         ROTATE_BLOCK(Input.Keys.R),
         FLIP_BLOCK(Input.Keys.F),
         ZOOM_IN(Input.Keys.EQUALS),

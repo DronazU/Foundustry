@@ -1,5 +1,6 @@
 package foundustry.world.contentRegister;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.Array;
 import foundustry.core.Vars;
 import foundustry.core.audio.Sounds;
@@ -33,13 +34,30 @@ public class Blocks {
     public static void load() {
         // Environment region
         nothing = new NothingBlock("nothing");
-        sandFloor = new Floor("sand-floor");
-        grass = new Floor("grass");
-        stone = new Floor("stone");
-        dirt = new Floor("dirt");
-        water = new Floor("water");
-        deepWater = new Floor("deep-water");
-        sandWater = new Floor("sand-water");
+        sandFloor = new Floor("sand-floor") {{
+            color.set(0.76f, 0.70f, 0.50f, 1f);
+            moveSpeedMultiplier = 0.9f;
+        }};
+        grass = new Floor("grass") {{
+            color.set(0.36f, 0.50f, 0.26f, 1f);
+        }};
+        stone = new Floor("stone") {{
+            color.set(0.45f, 0.45f, 0.47f, 1f);
+            moveSpeedMultiplier = 1.1f;
+        }};
+        dirt = new Floor("dirt") {{
+            color.set(0.47f, 0.35f, 0.23f, 1f);
+        }};
+        water = new Floor("water") {{
+            color.set(0.22f, 0.40f, 0.63f, 1f);
+        }};
+        deepWater = new Floor("deep-water") {{
+            color.set(0.12f, 0.24f, 0.45f, 1f);
+        }};
+        sandWater = new Floor("sand-water") {{
+            color.set(0.55f, 0.54f, 0.43f, 1f);
+            moveSpeedMultiplier = 0.75f;
+        }};
 
         oreCoal = new Ore("ore-coal") {{
             localizedName = "Угольная руда";

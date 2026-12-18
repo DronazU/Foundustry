@@ -287,7 +287,6 @@ public class SettingsMenu extends UI {
             case MOVE_DOWN: return "Движение вниз";
             case MOVE_LEFT: return "Движение влево";
             case MOVE_RIGHT: return "Движение вправо";
-            case FLY: return "Полёт";
             case ROTATE_BLOCK: return "Поворот блока";
             case FLIP_BLOCK: return "Отражение блока";
             case ZOOM_IN: return "Приблизить камеру";

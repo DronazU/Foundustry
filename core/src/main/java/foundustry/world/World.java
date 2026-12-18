@@ -19,6 +19,9 @@ public class World {
 
     private final Map<Long, Chunk> chunks = new HashMap<>();
 
+    private float spawnX = Chunk.SIZE * Vars.tileSize / 2f;
+    private float spawnY = Chunk.SIZE * Vars.tileSize / 2f;
+
     private final TileAction updateConveyorAction = tile -> tile.updateConveyor(this, Time.delta);
 
     public World(float seed, String worldId, SaveManager saveManager) {
@@ -86,6 +89,28 @@ public class World {
         );
     }
 
+    public boolean collidesWithBlock(float x, float y, float size) {
+        float halfSize = size / 2f;
+        final float epsilon = 0.001f;
+
+        int minTileX = (int)Math.floor((x - halfSize + epsilon) / Vars.tileSize);
+        int maxTileX = (int)Math.floor((x + halfSize - epsilon) / Vars.tileSize);
+        int minTileY = (int)Math.floor((y - halfSize + epsilon) / Vars.tileSize);
+        int maxTileY = (int)Math.floor((y + halfSize - epsilon) / Vars.tileSize);
+
+        for (int tileX = minTileX; tileX <= maxTileX; tileX++) {
+            for (int tileY = minTileY; tileY <= maxTileY; tileY++) {
+                Tile tile = getTile(tileX, tileY);
+
+                if (tile != null && tile.build != null) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public void save() {
         for (Chunk chunk : chunks.values()) {
             if (!chunk.dirty) {
@@ -110,6 +135,19 @@ public class World {
 
     private long getKey(int x, int y) {
         return ((long)x << 32) | (y & 0xffffffffL);
+    }
+
+    public float getSpawnX() {
+        return spawnX;
+    }
+
+    public float getSpawnY() {
+        return spawnY;
+    }
+
+    public void setSpawn(float x, float y) {
+        spawnX = x;
+        spawnY = y;
     }
 
     public float getSeed() {

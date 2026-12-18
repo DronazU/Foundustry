@@ -2,6 +2,7 @@ package foundustry.ui.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import foundustry.core.audio.Sounds;
 import foundustry.core.game.Settings;
 import foundustry.core.game.Time;
 import foundustry.types.item.Item;
@@ -50,6 +51,7 @@ public class GameUI extends UI {
 
                 inventoryUI.setVisible(visible);
                 craftingUI.setVisible(visible);
+                Sounds.buttonClick.play();
             }
         }
 
@@ -68,6 +70,7 @@ public class GameUI extends UI {
 
         buildingUI.setBuilding(building);
         buildingUI.setVisible(true);
+        Sounds.buttonClick.play();
     }
 
     public void closeBuilding() {
@@ -75,6 +78,7 @@ public class GameUI extends UI {
         buildingUI.setBuilding(null);
 
         hotbar.setVisible(true);
+        Sounds.buttonClick.play();
     }
 
     public boolean isBuildingOpen() {

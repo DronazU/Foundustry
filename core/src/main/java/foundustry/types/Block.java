@@ -1,5 +1,6 @@
 package foundustry.types;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import foundustry.core.Vars;
 import foundustry.core.audio.Sound;
@@ -14,10 +15,12 @@ public class Block {
     public Category category = null;
     public boolean hasShadow = true;
     public boolean canFlip = false;
+    public float moveSpeedMultiplier = 1f;
     public float fuelConsumption = 0f;
     public ItemStackList consumes = new ItemStackList();
     public ItemStackList output = new ItemStackList();
     public TextureRegion region;
+    public Color color = new Color(Color.WHITE);
     public Sound loopSound;
     public float loopSoundVolume = 1f;
 
