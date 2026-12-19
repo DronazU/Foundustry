@@ -4,6 +4,7 @@ package foundustry.world.player;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
@@ -30,6 +31,7 @@ import foundustry.world.World;
 import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentRegister.Items;
 import foundustry.world.contentRegister.UnitTypes;
+import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.power.Lantern;
 import foundustry.world.contentType.block.production.Drill;
@@ -50,6 +52,8 @@ public class Player {
     private static final float PARTICLE_INTERVAL = 0.1f;
     private static final float WATER_DROWN_TIME = 8f;
     private static final float DEEP_WATER_DROWN_TIME = 4f;
+    private static final float MINING_TIME = 4f;
+    private static final float MINING_RANGE = 4f * Vars.tileSize;
 
     private boolean blockFlipX = false;
     private long moveSoundId = -1L;
@@ -62,15 +66,20 @@ public class Player {
     private int dragDirectionY;
     private final Set<Long> dragPlacedTiles = new HashSet<>();
 
+    private boolean miningActive = false;
+    private int miningTileX = Integer.MIN_VALUE;
+    private int miningTileY = Integer.MIN_VALUE;
+    private float miningProgress = 0f;
+
     public final Inventory inventory = new Inventory();
     private final Settings settings;
 
     public UnitType unit = UnitTypes.constructionDrone;
 
     // Flashlight half-angle in degrees (60 = +-60 degrees from facing direction).
-    public float flashlightHalfAngle = 45f;
+    public float flashlightHalfAngle = 22.5f;
     // Flashlight reach in world units (16 tiles by default).
-    public float flashlightRange = 16f * Vars.tileSize;
+    public float flashlightRange = 12f * Vars.tileSize;
 
     // Maximum distance from the player to the center of a placed block.
     public float buildRadius = 8f * Vars.tileSize;
@@ -135,6 +144,161 @@ public class Player {
         handleInput();
         updateDrowning();
         build();
+        updateMining();
+    }
+
+    private void resetMining() {
+        miningActive = false;
+        miningTileX = Integer.MIN_VALUE;
+        miningTileY = Integer.MIN_VALUE;
+        miningProgress = 0f;
+    }
+
+    private void updateMining() {
+        if (world == null || gameUI == null
+                || gameUI.isBuildingOpen()
+                || gameUI.isInventoryOpen()
+                || gameUI.isMouseOverHotbar()) {
+            resetMining();
+            return;
+        }
+
+        if (!Gdx.input.isKeyPressed(settings.getKey(Settings.Action.MINE_ORE))) {
+            resetMining();
+            return;
+        }
+
+        int tileX = getMouseTileX();
+        int tileY = getMouseTileY();
+        Tile tile = world.getTile(tileX, tileY);
+
+        if (tile == null
+                || tile.build != null
+                || tile.ore == null
+                || tile.ore.isDepleted()
+                || tile.ore.itemDrop == null) {
+            resetMining();
+            return;
+        }
+
+        Ore ore = tile.ore;
+        float centerX = (tileX + 0.5f) * Vars.tileSize;
+        float centerY = (tileY + 0.5f) * Vars.tileSize;
+        float dx = centerX - unit.x;
+        float dy = centerY - unit.y;
+
+        if (dx * dx + dy * dy > MINING_RANGE * MINING_RANGE) {
+            resetMining();
+            return;
+        }
+
+        if (!miningActive || miningTileX != tileX || miningTileY != tileY) {
+            miningActive = true;
+            miningTileX = tileX;
+            miningTileY = tileY;
+            miningProgress = 0f;
+        }
+
+        miningProgress += Time.delta;
+
+        while (miningProgress >= MINING_TIME) {
+            miningProgress -= MINING_TIME;
+
+            int extracted = ore.extract(1);
+            if (extracted <= 0) {
+                resetMining();
+                break;
+            }
+
+            inventory.add(ore.itemDrop, extracted);
+            spawnMiningParticles(centerX, centerY, ore.itemDrop);
+
+            if (ore.isDepleted()) {
+                resetMining();
+                break;
+            }
+        }
+    }
+
+    private void spawnMiningParticles(float x, float y, Item item) {
+        Color color = miningParticleColor(item);
+
+        for (int i = 0; i < 7; i++) {
+            float angle = MathUtils.random(0f, MathUtils.PI2);
+            float speed = MathUtils.random(20f, 70f);
+
+            Init.particleSystem.add(new Particle(
+                    x,
+                    y,
+                    MathUtils.cos(angle) * speed,
+                    MathUtils.sin(angle) * speed,
+                    MathUtils.random(0.25f, 0.5f),
+                    MathUtils.random(3f, 6f),
+                    -2f,
+                    color,
+                    0.9f,
+                    -1.5f,
+                    ParticleShape.CIRCLE
+            ));
+        }
+    }
+
+    private static Color miningParticleColor(Item item) {
+        if (item == Items.unrefinedCopper) {
+            return new Color(1f, 0.55f, 0.25f, 1f);
+        }
+        if (item == Items.coal) {
+            return new Color(0.25f, 0.25f, 0.28f, 1f);
+        }
+        if (item == Items.stone) {
+            return new Color(0.75f, 0.72f, 0.65f, 1f);
+        }
+        return new Color(0.8f, 0.78f, 0.74f, 1f);
+    }
+
+    private void drawMiningBeam() {
+        if (!miningActive || world == null) return;
+
+        Tile tile = world.getTile(miningTileX, miningTileY);
+        if (tile == null || tile.ore == null || tile.ore.isDepleted()) return;
+
+        float endX = (miningTileX + 0.5f) * Vars.tileSize;
+        float endY = (miningTileY + 0.5f) * Vars.tileSize;
+        float startX = unit.x;
+        float startY = unit.y;
+        float dx = endX - startX;
+        float dy = endY - startY;
+
+        if (dx * dx + dy * dy < 0.0001f) return;
+
+        float progress = MathUtils.clamp(miningProgress / MINING_TIME, 0f, 1f);
+        float pulse = 0.85f
+                + 0.15f * MathUtils.sin((miningProgress + Time.time) * 16f);
+        float coreBoost = 0.55f + 0.45f * progress;
+        float tileSize = Vars.tileSize;
+
+        hoverShape.setProjectionMatrix(Init.camera.combined);
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        hoverShape.begin(ShapeRenderer.ShapeType.Filled);
+
+        hoverShape.setColor(1f, 0.42f, 0.12f, 0.14f * pulse);
+        hoverShape.rectLine(startX, startY, endX, endY, 0.26f * tileSize);
+
+        hoverShape.setColor(1f, 0.58f, 0.18f, 0.55f * pulse * coreBoost);
+        hoverShape.rectLine(startX, startY, endX, endY, 0.085f * tileSize);
+
+        hoverShape.setColor(1f, 0.9f, 0.62f, 0.9f * pulse * coreBoost);
+        hoverShape.rectLine(startX, startY, endX, endY, 0.032f * tileSize);
+
+        hoverShape.setColor(1f, 0.55f, 0.18f, 0.22f * pulse);
+        hoverShape.circle(endX, endY, (0.14f + 0.08f * progress) * tileSize, 20);
+
+        hoverShape.setColor(1f, 0.88f, 0.6f, 0.55f * pulse * coreBoost);
+        hoverShape.circle(endX, endY, (0.05f + 0.04f * progress) * tileSize, 16);
+
+        hoverShape.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
     private void updateDrowning() {
@@ -217,6 +381,7 @@ public class Player {
         unit.rotation = 0f;
         unit.drownProgress = 0f;
         particleTimer = 0f;
+        resetMining();
         camera.position.set(unit.x, unit.y, 0);
     }
 
@@ -457,7 +622,11 @@ public class Player {
      * holds a stack (or a machine is hovered with an empty cursor).
      */
     public void renderWorldOverlay() {
-        if (world == null || gameUI == null || gameUI.isInventoryOpen()) return;
+        if (world == null || gameUI == null) return;
+
+        drawMiningBeam();
+
+        if (gameUI.isInventoryOpen()) return;
         if (gameUI.isMouseOverHotbar()) return;
 
         CursorStack cursor = gameUI.getCursor();

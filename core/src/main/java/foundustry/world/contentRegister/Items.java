@@ -64,13 +64,17 @@ public class Items {
         copperPlate = new Item("copper-plate") {{
             localizedName = "Медная пластина";
             description = "Тонкий медный лист. Применяется в точных механизмах и приборах.";
-            inventoryCraftable = false;
+            requirements.with(copperIngot, 1);
+            craftTime = 0.5f;
+            craftAmount = 2;
         }};
 
         ironPlate = new Item("iron-plate") {{
             localizedName = "Железная пластина";
             description = "Тонкий железный лист. Используется в производстве машин.";
-            inventoryCraftable = false;
+            requirements.with(ironIngot, 1);
+            craftTime = 0.5f;
+            craftAmount = 2;
         }};
 
         stoneBrick = new Item("stone-brick") {{
@@ -97,8 +101,8 @@ public class Items {
             localizedName = "Конвейер";
             description = "Ленточный транспортёр. Автоматически перемещает предметы и поворачивает поток по соседним конвейерам.";
             requirements
-                    .with(unrefinedCopper, 1)
-                    .with(unrefinedIron, 1);
+                    .with(copperPlate, 2)
+                    .with(ironPlate, 2);
             craftTime = 0.5f;
             craftAmount = 2;
             category = Category.LOGISTICS;
@@ -108,9 +112,9 @@ public class Items {
             localizedName = "Разгрузчик";
             description = "Снимает предметы с конвейера и передаёт их дальше.";
             requirements
-                    .with(unrefinedCopper, 5)
-                    .with(unrefinedIron, 4);
-            craftTime = 3f;
+                    .with(copperPlate, 10)
+                    .with(ironPlate, 16);
+            craftTime = 2.5f;
             craftAmount = 1;
             category = Category.LOGISTICS;
         }};
@@ -119,8 +123,8 @@ public class Items {
             localizedName = "Маршрутизатор";
             description = "Распределяет предметы с конвейеров по соседним выходам по очереди.";
             requirements
-                    .with(unrefinedCopper, 2)
-                    .with(unrefinedIron, 2);
+                    .with(copperPlate, 4)
+                    .with(ironPlate, 4);
             craftTime = 1f;
             craftAmount = 1;
             category = Category.LOGISTICS;
@@ -130,7 +134,7 @@ public class Items {
             localizedName = "Каменная печь";
             description = "Плавильная печь. Перерабатывает руду в слитки на топливе.";
             requirements.with(stone, 5);
-            craftTime = 1f;
+            craftTime = 3f;
             category = Category.PRODUCTION;
         }};
 
@@ -138,9 +142,10 @@ public class Items {
             localizedName = "Твёрдотопливный бур";
             description = "Автоматический бур. Добывает руду под собой, расходуя топливо.";
             requirements
-                    .with(stone, 5)
-                    .with(unrefinedIron, 9);
-            craftTime = 10f;
+                    .with(ironPlate, 12)
+                    .with(copperPlate, 6)
+                    .with(stoneBrick, 8);
+            craftTime = 8f;
             category = Category.PRODUCTION;
         }};
 
@@ -148,10 +153,10 @@ public class Items {
             localizedName = "Сборщик 1";
             description = "Сборочная машина. Производит предметы по выбранному рецепту.";
             requirements
-                    .with(stone, 10)
-                    .with(unrefinedCopper, 8)
-                    .with(unrefinedIron, 12);
-            craftTime = 8f;
+                    .with(copperPlate, 12)
+                    .with(ironPlate, 15)
+                    .with(stoneBrick, 10);
+            craftTime = 7f;
             category = Category.PRODUCTION;
         }};
 
@@ -159,11 +164,11 @@ public class Items {
             localizedName = "Фонарь";
             description = "Стеклянный фонарь. Даёт оранжевое освещение и расходует уголь (70 ед. энергии).";
             requirements
-                    .with(unrefinedCopper, 2)
-                    .with(unrefinedIron, 1)
+                    .with(copperPlate, 4)
+                    .with(ironPlate, 2)
                     .with(coal, 1)
                     .with(glass, 3);
-            craftTime = 1f;
+            craftTime = 1.2f;
             craftAmount = 1;
             category = Category.POWER;
         }};

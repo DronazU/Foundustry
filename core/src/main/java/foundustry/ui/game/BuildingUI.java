@@ -40,12 +40,12 @@ public class BuildingUI extends UI {
 
     private static final float RECIPE_LABEL_MARGIN = 68f;
     private static final float RECIPE_TOP_MARGIN = 82f;
-    private static final float INPUT_LABEL_MARGIN = 156f;
-    private static final float INPUT_TOP_MARGIN = 172f;
-    private static final float FUEL_LABEL_MARGIN = 236f;
-    private static final float FUEL_TOP_MARGIN = 252f;
-    private static final float OUTPUT_LABEL_MARGIN = 316f;
-    private static final float OUTPUT_TOP_MARGIN = 332f;
+    private static final float INPUT_LABEL_MARGIN = 210f;
+    private static final float INPUT_TOP_MARGIN = 226f;
+    private static final float FUEL_LABEL_MARGIN = 290f;
+    private static final float FUEL_TOP_MARGIN = 306f;
+    private static final float OUTPUT_LABEL_MARGIN = 370f;
+    private static final float OUTPUT_TOP_MARGIN = 386f;
 
     private static final class InputSlot {
         final Item item;
@@ -189,7 +189,7 @@ public class BuildingUI extends UI {
 
         ArrayList<Recipe> recipes = getRecipes(crafter);
 
-        for (int i = 0; i < recipes.size() && i < COLUMNS; i++) {
+        for (int i = 0; i < recipes.size(); i++) {
             if (!UiLayout.mouseOver(
                     recipeSlotX(i),
                     recipeSlotY(i),
@@ -688,7 +688,7 @@ public class BuildingUI extends UI {
         if (building.block instanceof GenericCrafter crafter) {
             ArrayList<Recipe> recipes = getRecipes(crafter);
 
-            for (int i = 0; i < recipes.size() && i < COLUMNS; i++) {
+            for (int i = 0; i < recipes.size(); i++) {
                 boolean hovered = UiLayout.mouseOver(
                         recipeSlotX(i),
                         recipeSlotY(i),
@@ -947,7 +947,7 @@ public class BuildingUI extends UI {
 
         ArrayList<Recipe> recipes = getRecipes(crafter);
 
-        for (int i = 0; i < recipes.size() && i < COLUMNS; i++) {
+        for (int i = 0; i < recipes.size(); i++) {
             Recipe recipe = recipes.get(i);
             if (recipe.outputs.getItems().isEmpty()) continue;
 

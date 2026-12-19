@@ -13,6 +13,7 @@ import foundustry.core.game.data.database.SaveManager;
 import foundustry.graphics.Atlas;
 import foundustry.graphics.Fonts;
 import foundustry.types.Block;
+import foundustry.types.item.Item;
 import foundustry.ui.game.GameUI;
 import foundustry.ui.game.MainMenu;
 import foundustry.ui.game.NewWorldMenu;
@@ -313,12 +314,9 @@ public class Game {
     }
 
     private void giveStartingItems() {
-        player.inventory.add(Items.unrefinedCopper, 75);
-        player.inventory.add(Items.unrefinedIron, 24);
-        player.inventory.add(Items.conveyor, 71);
-        player.inventory.add(Items.stone, 19);
-        player.inventory.add(Items.stoneFurnace, 2);
-        player.inventory.add(Items.coal, 190);
+        for (Item item : Vars.items) {
+            player.inventory.add(item, 500);
+        }
     }
 
     private void setPlayerSpawn() {

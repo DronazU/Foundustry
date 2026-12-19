@@ -15,6 +15,7 @@ public class SettingsMenu extends UI {
 
     private static final float VOLUME_STEP = 0.1f;
     private static final float ROW_GAP = 34f;
+    private static final int KEY_ROWS = 12;
     private static final float BUTTON_HEIGHT = 27f;
 
     private static final float PANEL_WIDTH = 780f;
@@ -144,8 +145,8 @@ public class SettingsMenu extends UI {
         Settings.Action[] actions = Settings.Action.values();
 
         for (int i = 0; i < actions.length; i++) {
-            int column = i / 11;
-            int row = i % 11;
+            int column = i / KEY_ROWS;
+            int row = i % KEY_ROWS;
 
             float columnX = panelX + (column == 0 ? 30f : 405f);
             float y = centerY + 105f - row * ROW_GAP;
@@ -236,8 +237,8 @@ public class SettingsMenu extends UI {
         Settings.Action[] actions = Settings.Action.values();
 
         for (int i = 0; i < actions.length; i++) {
-            int column = i / 11;
-            int row = i % 11;
+            int column = i / KEY_ROWS;
+            int row = i % KEY_ROWS;
 
             float columnX = panelX + (column == 0 ? 30f : 405f);
             float y = centerY + 105f - row * ROW_GAP;
@@ -289,6 +290,7 @@ public class SettingsMenu extends UI {
             case MOVE_RIGHT: return "Движение вправо";
             case ROTATE_BLOCK: return "Поворот блока";
             case FLIP_BLOCK: return "Отражение блока";
+            case MINE_ORE: return "Добыча руды";
             case ZOOM_IN: return "Приблизить камеру";
             case ZOOM_OUT: return "Отдалить камеру";
             case OPEN_INVENTORY: return "Открыть инвентарь";
