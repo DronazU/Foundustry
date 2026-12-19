@@ -4,6 +4,8 @@ package foundustry.world.player;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import foundustry.core.Init;
@@ -15,8 +17,13 @@ import foundustry.graphics.particle.Particle;
 import foundustry.graphics.particle.ParticleShape;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
+import foundustry.types.item.ItemStack;
 import foundustry.types.UnitType;
+import foundustry.ui.game.CursorStack;
 import foundustry.ui.game.GameUI;
+import foundustry.ui.game.MachineTransfer;
+import foundustry.ui.game.SlotInteractions;
+import foundustry.ui.game.UiStyle;
 import foundustry.world.Building;
 import foundustry.world.Tile;
 import foundustry.world.World;
@@ -24,6 +31,7 @@ import foundustry.world.contentRegister.Blocks;
 import foundustry.world.contentRegister.Items;
 import foundustry.world.contentRegister.UnitTypes;
 import foundustry.world.contentType.block.logistics.Conveyor;
+import foundustry.world.contentType.block.power.Lantern;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
@@ -59,11 +67,22 @@ public class Player {
 
     public UnitType unit = UnitTypes.constructionDrone;
 
+    // Flashlight half-angle in degrees (60 = +-60 degrees from facing direction).
+    public float flashlightHalfAngle = 45f;
+    // Flashlight reach in world units (16 tiles by default).
+    public float flashlightRange = 16f * Vars.tileSize;
+
+    // Maximum distance from the player to the center of a placed block.
+    public float buildRadius = 8f * Vars.tileSize;
+
     private GameUI gameUI;
     private World world;
     private int blockRotation = 0;
 
     private final Vector3 mouseTile = new Vector3();
+
+    private final ShapeRenderer hoverShape = new ShapeRenderer();
+    private final SpriteBatch hoverBatch = new SpriteBatch();
 
     public Player(Settings settings) {
         this.settings = settings;
@@ -213,30 +232,51 @@ public class Player {
 
         int tileX = getMouseTileX();
         int tileY = getMouseTileY();
+        Tile tile = world.getTile(tileX, tileY);
+        Building targetBuilding = tile == null ? null : tile.build;
+        CursorStack cursor = gameUI.getCursor();
+        boolean mouseOverHotbar = gameUI.isMouseOverHotbar();
 
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
-                && !gameUI.isMouseOverHotbar()) {
-            Tile tile = world.getTile(tileX, tileY);
+        boolean leftJust = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean rightJust = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+        boolean ctrl = SlotInteractions.isCtrlDown();
 
-            if (tile != null && tile.build != null
-                    && (tile.build.block instanceof GenericCrafter
-                    || tile.build.block instanceof Drill)) {
-                gameUI.openBuilding(tile.build);
+        if (!mouseOverHotbar) {
+            handleWorldQ(tile, cursor);
+            updateWorldHover(tile, targetBuilding, cursor);
+        }
+
+        // Ctrl + LMB / RMB on a machine: quick-insert the held or selected stack.
+        if (!mouseOverHotbar
+                && ctrl
+                && (leftJust || rightJust)
+                && targetBuilding != null
+                && isProductionMachine(targetBuilding)) {
+            boolean half = rightJust && !leftJust;
+            quickInsertIntoMachine(targetBuilding, cursor, half);
+            return;
+        }
+
+        // World LMB: interact with the hovered object (open its interface).
+        if (leftJust && !ctrl && !mouseOverHotbar) {
+            if (targetBuilding != null && isProductionMachine(targetBuilding)) {
+                gameUI.openBuilding(targetBuilding);
                 return;
             }
         }
 
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) {
-            Building building = world.removeBlock(tileX, tileY);
+        if (!mouseOverHotbar
+                && Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) {
+            removeHoveredBlock(tileX, tileY);
+            return;
+        }
 
-            if (building != null) {
-                Item item = Items.getByBlock(building.block);
-
-                if (item != null) {
-                    inventory.add(item, 1);
-                }
-            }
-
+        // Holding RMB deconstructs blocks continuously while dragging.
+        if (Gdx.input.isButtonPressed(Input.Buttons.RIGHT)
+                && !mouseOverHotbar
+                && targetBuilding != null) {
+            endConveyorDrag();
+            removeHoveredBlock(tileX, tileY);
             return;
         }
 
@@ -257,12 +297,12 @@ public class Player {
 
         endConveyorDrag();
 
-        if (!Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)
-                || gameUI.isMouseOverHotbar()) {
+        if (!leftJust || gameUI.isMouseOverHotbar()) {
             return;
         }
 
-        if (inventory.get(item) <= 0) {
+        if (inventory.get(item) <= 0
+                || !isWithinBuildRange(tileX, tileY, selectedBlock)) {
             return;
         }
 
@@ -279,8 +319,233 @@ public class Player {
         }
     }
 
+    private void removeHoveredBlock(int tileX, int tileY) {
+        Building building = world.removeBlock(tileX, tileY);
+
+        if (building != null) {
+            Item item = Items.getByBlock(building.block);
+
+            if (item != null) {
+                inventory.add(item, 1);
+            }
+        }
+    }
+
+    private boolean isProductionMachine(Building building) {
+        return building != null
+                && (building.block instanceof GenericCrafter
+                || building.block instanceof Drill
+                || building.block instanceof Lantern);
+    }
+
+    private void handleWorldQ(Tile tile, CursorStack cursor) {
+        if (!Gdx.input.isKeyJustPressed(Input.Keys.Q)) return;
+        if (cursor.wasQHandled()) return;
+
+        if (cursor.hasItems()) {
+            cursor.returnAllToInventory();
+            cursor.markQHandled();
+            return;
+        }
+
+        Item pipette = resolveWorldPipetteItem(tile);
+        if (pipette != null && cursor.pipette(pipette)) {
+            cursor.markQHandled();
+        }
+    }
+
+    private void updateWorldHover(
+            Tile tile,
+            Building targetBuilding,
+            CursorStack cursor
+    ) {
+        if (tile == null) return;
+
+        if (cursor.hasItems()) {
+            if (isProductionMachine(targetBuilding)) {
+                boolean compatible = MachineTransfer.canInsert(
+                        targetBuilding,
+                        cursor.getItem()
+                );
+                int actions = CursorStack.ACTION_Q;
+                if (compatible) {
+                    actions |= CursorStack.ACTION_CTRL_LMB
+                            | CursorStack.ACTION_CTRL_RMB;
+                }
+                cursor.setHover(cursor.getItem(), cursor.getAmount(), actions);
+            }
+            return;
+        }
+
+        Item hoveredItem = resolveWorldPipetteItem(tile);
+        if (hoveredItem != null && inventory.get(hoveredItem) > 0) {
+            cursor.setHover(
+                    hoveredItem,
+                    inventory.get(hoveredItem),
+                    CursorStack.ACTION_Q
+            );
+        }
+    }
+
+    private Item resolveWorldPipetteItem(Tile tile) {
+        if (tile == null) return null;
+
+        if (tile.build != null) {
+            Item blockItem = Items.getByBlock(tile.build.block);
+            if (blockItem != null && inventory.get(blockItem) > 0) {
+                return blockItem;
+            }
+
+            if (tile.build.block instanceof GenericCrafter
+                    && tile.build.currentRecipe != null) {
+                for (ItemStack stack : tile.build.currentRecipe.outputs.getItems()) {
+                    if (inventory.get(stack.item) > 0) return stack.item;
+                }
+                for (ItemStack stack : tile.build.currentRecipe.inputs.getItems()) {
+                    if (inventory.get(stack.item) > 0) return stack.item;
+                }
+            }
+        }
+
+        if (tile.conveyorItems.size > 0) {
+            for (int i = 0; i < tile.conveyorItems.size; i++) {
+                Item item = tile.conveyorItems.get(i).item;
+                if (inventory.get(item) > 0) return item;
+            }
+        }
+
+        if (tile.ore != null
+                && !tile.ore.isDepleted()
+                && tile.ore.itemDrop != null) {
+            return tile.ore.itemDrop;
+        }
+
+        return null;
+    }
+
+    private int quickInsertIntoMachine(
+            Building target,
+            CursorStack cursor,
+            boolean half
+    ) {
+        if (cursor.hasItems()) {
+            int amount = half
+                    ? (cursor.getAmount() + 1) / 2
+                    : cursor.getAmount();
+            return MachineTransfer.insertCursor(cursor, target, amount);
+        }
+
+        Item selected = gameUI.getSelectedItem();
+        if (selected == null) return 0;
+
+        int stock = inventory.get(selected);
+        if (stock <= 0 || !MachineTransfer.canInsert(target, selected)) {
+            return 0;
+        }
+
+        int amount = half ? (stock + 1) / 2 : stock;
+        return MachineTransfer.insertFromPlayer(
+                inventory,
+                target,
+                selected,
+                amount
+        );
+    }
+
+    /**
+     * Subtle world-space preview over a compatible machine while the cursor
+     * holds a stack (or a machine is hovered with an empty cursor).
+     */
+    public void renderWorldOverlay() {
+        if (world == null || gameUI == null || gameUI.isInventoryOpen()) return;
+        if (gameUI.isMouseOverHotbar()) return;
+
+        CursorStack cursor = gameUI.getCursor();
+        int tileX = getMouseTileX();
+        int tileY = getMouseTileY();
+        Tile tile = world.getTile(tileX, tileY);
+        if (tile == null || tile.build == null) return;
+
+        Building building = tile.build;
+        if (!isProductionMachine(building)) return;
+
+        boolean holding = cursor.hasItems();
+        boolean compatible = holding
+                && MachineTransfer.canInsert(building, cursor.getItem());
+
+        Color highlight = holding
+                ? (compatible ? UiStyle.VALID_BORDER : UiStyle.INVALID_BORDER)
+                : UiStyle.SELECTED_BORDER;
+
+        float size = Vars.tileSize * building.getSize();
+        float x = building.tileX * Vars.tileSize;
+        float y = building.tileY * Vars.tileSize;
+
+        hoverShape.setProjectionMatrix(Init.camera.combined);
+        hoverShape.begin(ShapeRenderer.ShapeType.Filled);
+
+        hoverShape.setColor(
+                highlight.r,
+                highlight.g,
+                highlight.b,
+                0.11f
+        );
+        hoverShape.rect(x, y, size, size);
+
+        hoverShape.setColor(
+                highlight.r,
+                highlight.g,
+                highlight.b,
+                0.85f
+        );
+        float border = 2f;
+        hoverShape.rect(x, y, size, border);
+        hoverShape.rect(x, y + size - border, size, border);
+        hoverShape.rect(x, y, border, size);
+        hoverShape.rect(x + size - border, y, border, size);
+
+        hoverShape.end();
+
+        if (holding) {
+            float iconSize = Math.min(size * 0.55f, Vars.tileSize * 1.25f);
+            float iconX = x + (size - iconSize) / 2f;
+            float iconY = y + (size - iconSize) / 2f;
+
+            hoverBatch.setProjectionMatrix(Init.camera.combined);
+            hoverBatch.begin();
+
+            if (compatible) {
+                UiStyle.drawItem(
+                        hoverBatch,
+                        cursor.getItem(),
+                        iconX,
+                        iconY,
+                        iconSize,
+                        0.42f
+                );
+            } else {
+                UiStyle.drawItemTinted(
+                        hoverBatch,
+                        cursor.getItem(),
+                        iconX,
+                        iconY,
+                        iconSize,
+                        UiStyle.INVALID_BORDER,
+                        0.30f
+                );
+            }
+
+            hoverBatch.end();
+        }
+    }
+
+    public void dispose() {
+        hoverBatch.dispose();
+        hoverShape.dispose();
+    }
+
     private void handleConveyorDrag(Item item, Block block, int tileX, int tileY) {
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             if (gameUI.isMouseOverHotbar()) {
                 return;
             }
@@ -303,7 +568,7 @@ public class Player {
             return;
         }
 
-        if (!Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {
+        if (!Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
             endConveyorDrag();
             return;
         }
@@ -384,7 +649,8 @@ public class Player {
     }
 
     private boolean placeConveyor(Item item, Block block, int tileX, int tileY, int rotation) {
-        if (inventory.get(item) <= 0) {
+        if (inventory.get(item) <= 0
+                || !isWithinBuildRange(tileX, tileY, block)) {
             return false;
         }
 
@@ -405,7 +671,7 @@ public class Player {
     }
 
     private static boolean isDraggableConveyor(Block block) {
-        return block == Blocks.conveyor || block == Blocks.cornerConveyor;
+        return block == Blocks.conveyor;
     }
 
     private static int rotationForStep(int stepX, int stepY) {
@@ -648,6 +914,18 @@ public class Player {
 
     public boolean getBlockFlipX() {
         return blockFlipX;
+    }
+
+    public boolean isWithinBuildRange(int tileX, int tileY, Block block) {
+        float blockSize = block == null ? 1f : Math.max(1f, block.size);
+        float blockCenterX = (tileX + blockSize / 2f) * Vars.tileSize;
+        float blockCenterY = (tileY + blockSize / 2f) * Vars.tileSize;
+
+        float dx = blockCenterX - unit.x;
+        float dy = blockCenterY - unit.y;
+        float radius = Math.max(0f, buildRadius);
+
+        return dx * dx + dy * dy <= radius * radius + 0.0001f;
     }
 
     public boolean isDraggingConveyor() {

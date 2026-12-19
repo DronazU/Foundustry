@@ -15,28 +15,32 @@ public class Items {
             /** materials region */
             copperIngot, ironIngot, copperPlate, ironPlate, stoneBrick, glass, sand,
             /** items */
-            conveyor, cornerConveyor, unloader, stoneFurnace, solidFuelDrill, tier1_assembler, lantern
+            conveyor, unloader, router, stoneFurnace, solidFuelDrill, tier1_assembler, lantern
                     ;
 
     public static void load() {
         // environment region
         unrefinedCopper = new Item("unrefined-copper") {{
             localizedName = "Необработанная медь";
+            description = "Медная руда. Плавится в печи в медные слитки.";
             inventoryCraftable = false;
         }};
 
         unrefinedIron = new Item("unrefined-iron") {{
             localizedName = "Необработанное железо";
+            description = "Железная руда. Плавится в печи в железные слитки.";
             inventoryCraftable = false;
         }};
 
         stone = new Item("item-stone") {{
             localizedName = "Камень";
+            description = "Природный камень. Используется в строительстве и рецептах.";
             inventoryCraftable = false;
         }};
 
         coal = new Item("coal") {{
             localizedName = "Уголь";
+            description = "Горючее ископаемое. Топливо для печей, бур и других машин.";
             inventoryCraftable = false;
             flammability = 0.9f;
             explosiveness = 0.02f;
@@ -47,71 +51,92 @@ public class Items {
         // materials region
         copperIngot = new Item("copper-ingot") {{
             localizedName = "Медный слиток";
+            description = "Очищенная медь. Сырьё для медных пластин и механизмов.";
             inventoryCraftable = false;
         }};
 
         ironIngot = new Item("iron-ingot") {{
             localizedName = "Железный слиток";
+            description = "Очищенное железо. Сырьё для железных пластин и конструкций.";
             inventoryCraftable = false;
         }};
 
         copperPlate = new Item("copper-plate") {{
             localizedName = "Медная пластина";
+            description = "Тонкий медный лист. Применяется в точных механизмах и приборах.";
             inventoryCraftable = false;
         }};
 
         ironPlate = new Item("iron-plate") {{
             localizedName = "Железная пластина";
+            description = "Тонкий железный лист. Используется в производстве машин.";
             inventoryCraftable = false;
         }};
 
         stoneBrick = new Item("stone-brick") {{
             localizedName = "Кирпич";
+            description = "Обработанный камень. Прочный строительный материал.";
             inventoryCraftable = false;
         }};
 
         glass = new Item("glass") {{
             localizedName = "Стекло";
+            description = "Прозрачный материал из песка. Нужен для ламп и приборов.";
             inventoryCraftable = false;
         }};
 
         sand = new Item("item-sand") {{
             localizedName = "Песок";
+            description = "Мелкий песок. Используется для производства стекла.";
             inventoryCraftable = false;
         }};
         // materials endregion
 
         // items region
         conveyor = new Item("conveyor") {{
+            localizedName = "Конвейер";
+            description = "Ленточный транспортёр. Автоматически перемещает предметы и поворачивает поток по соседним конвейерам.";
             requirements
                     .with(unrefinedCopper, 1)
                     .with(unrefinedIron, 1);
             craftTime = 0.5f;
             craftAmount = 2;
-        }};
-
-        cornerConveyor = new Item("conveyor_corner") {{
-            requirements
-                    .with(unrefinedCopper, 1)
-                    .with(unrefinedIron, 1);
-            craftTime = 0.5f;
-            craftAmount = 2;
+            category = Category.LOGISTICS;
         }};
 
         unloader = new Item("unloader") {{
+            localizedName = "Разгрузчик";
+            description = "Снимает предметы с конвейера и передаёт их дальше.";
             requirements
                     .with(unrefinedCopper, 5)
                     .with(unrefinedIron, 4);
             craftTime = 3f;
             craftAmount = 1;
+            category = Category.LOGISTICS;
+        }};
+
+        router = new Item("router") {{
+            localizedName = "Маршрутизатор";
+            description = "Распределяет предметы с конвейеров по соседним выходам по очереди.";
+            requirements
+                    .with(unrefinedCopper, 2)
+                    .with(unrefinedIron, 2);
+            craftTime = 1f;
+            craftAmount = 1;
+            category = Category.LOGISTICS;
         }};
 
         stoneFurnace = new Item("stone-furnace") {{
+            localizedName = "Каменная печь";
+            description = "Плавильная печь. Перерабатывает руду в слитки на топливе.";
             requirements.with(stone, 5);
             craftTime = 1f;
+            category = Category.PRODUCTION;
         }};
 
         solidFuelDrill = new Item("solid-fuel-drill") {{
+            localizedName = "Твёрдотопливный бур";
+            description = "Автоматический бур. Добывает руду под собой, расходуя топливо.";
             requirements
                     .with(stone, 5)
                     .with(unrefinedIron, 9);
@@ -120,6 +145,8 @@ public class Items {
         }};
 
         tier1_assembler = new Item("tier1_assembler") {{
+            localizedName = "Сборщик 1";
+            description = "Сборочная машина. Производит предметы по выбранному рецепту.";
             requirements
                     .with(stone, 10)
                     .with(unrefinedCopper, 8)
@@ -130,7 +157,14 @@ public class Items {
 
         lantern = new Item("lantern") {{
             localizedName = "Фонарь";
-            inventoryCraftable = false;
+            description = "Стеклянный фонарь. Даёт оранжевое освещение и расходует уголь (70 ед. энергии).";
+            requirements
+                    .with(unrefinedCopper, 2)
+                    .with(unrefinedIron, 1)
+                    .with(coal, 1)
+                    .with(glass, 3);
+            craftTime = 1f;
+            craftAmount = 1;
             category = Category.POWER;
         }};
         // items endregion
@@ -144,16 +178,16 @@ public class Items {
 
     public static void init() {
         conveyor.placeableBlock = Blocks.conveyor;
-        cornerConveyor.placeableBlock = Blocks.cornerConveyor;
         unloader.placeableBlock = Blocks.unloader;
+        router.placeableBlock = Blocks.router;
         stoneFurnace.placeableBlock = Blocks.stoneFurnace;
         solidFuelDrill.placeableBlock = Blocks.solidFuelDrill;
         tier1_assembler.placeableBlock = Blocks.tier1_assembler;
         lantern.placeableBlock = Blocks.lantern;
 
         conveyor.localizedName = Blocks.conveyor.localizedName;
-        cornerConveyor.localizedName = Blocks.cornerConveyor.localizedName;
         unloader.localizedName = Blocks.unloader.localizedName;
+        router.localizedName = Blocks.router.localizedName;
         stoneFurnace.localizedName = Blocks.stoneFurnace.localizedName;
         solidFuelDrill.localizedName = Blocks.solidFuelDrill.localizedName;
         tier1_assembler.localizedName = Blocks.tier1_assembler.localizedName;

@@ -20,7 +20,7 @@ public class Fonts {
             FreeTypeFontGenerator.DEFAULT_CHARS
                     + "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
                     + "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
-                    + "—·";
+                    + "—·×•";
 
     public static BitmapFont ui;
     public static BitmapFont title;
@@ -28,7 +28,7 @@ public class Fonts {
 
     public static void load() {
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
-                Gdx.files.internal("fonts/Roboto.ttf")
+                Gdx.files.internal("fonts/Roboto-additions/Roboto-Regular.ttf")
         );
 
         ui = generate(generator, UI_SIZE);

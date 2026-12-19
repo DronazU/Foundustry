@@ -41,11 +41,13 @@ public class DrawBlock extends Drawer {
             int tileX,
             int tileY,
             int rotation,
-            boolean flipX
+            boolean flipX,
+            boolean withinBuildRange
     ) {
         if (world == null || block == null) return;
 
-        boolean canPlace = world.canPlaceBlock(block, tileX, tileY);
+        boolean canPlace = withinBuildRange
+                && world.canPlaceBlock(block, tileX, tileY);
 
         TextureRegion region = block.region;
         int visualRotation = rotation;

@@ -6,7 +6,9 @@ import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
 import foundustry.types.recipe.Recipe;
+import foundustry.world.contentType.block.logistics.Router;
 import foundustry.world.contentType.block.logistics.Unloader;
+import foundustry.world.contentType.block.power.Lantern;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 import foundustry.world.player.inventory.Inventory;
@@ -79,6 +81,22 @@ public class Building {
 
     public void update(World world, float delta) {
         if (delta <= 0f) return;
+
+        if (block instanceof Router router) {
+            router.update(this, world, delta);
+            return;
+        }
+
+        if (block instanceof Lantern lantern) {
+            updateFuel(delta);
+
+            if (lantern.isLit(this)) {
+                animationTime += delta;
+            } else {
+                animationTime = 0f;
+            }
+            return;
+        }
 
         if (block instanceof GenericCrafter) {
             transferOutput(world);
@@ -232,6 +250,16 @@ public class Building {
             }
         }
         return productionTime;
+    }
+
+    public boolean acceptConveyorItem(Item item, int fromX, int fromY) {
+        if (item == null) return false;
+
+        if (block instanceof Router router) {
+            return router.acceptItem(this, item, fromX, fromY);
+        }
+
+        return acceptConveyorItem(item);
     }
 
     public boolean acceptConveyorItem(Item item) {

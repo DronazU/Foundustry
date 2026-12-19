@@ -2,6 +2,7 @@ package foundustry.core.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import foundustry.core.Init;
 import foundustry.core.Vars;
@@ -173,18 +174,32 @@ public class Game {
         Block selectedBlock = player.getSelectedBlock();
 
         if (selectedBlock != null && !player.isDraggingConveyor()) {
+            int mouseTileX = player.getMouseTileX();
+            int mouseTileY = player.getMouseTileY();
+
             Init.drawBlock.renderPreview(
                     world,
                     selectedBlock,
-                    player.getMouseTileX(),
-                    player.getMouseTileY(),
+                    mouseTileX,
+                    mouseTileY,
                     selectedBlock.canRotate ? player.getBlockRotation() : 0,
-                    selectedBlock.canFlip && player.getBlockFlipX()
+                    selectedBlock.canFlip && player.getBlockFlipX(),
+                    player.isWithinBuildRange(mouseTileX, mouseTileY, selectedBlock)
             );
         }
 
-        Init.dayNightRenderer.render(dayCycle.getDarkness());
+        Init.dayNightRenderer.render(
+                dayCycle.getDarkness(),
+                player.unit.x,
+                player.unit.y,
+                -MathUtils.sinDeg(player.unit.rotation),
+                MathUtils.cosDeg(player.unit.rotation),
+                player.flashlightHalfAngle,
+                player.flashlightRange,
+                world
+        );
 
+        player.renderWorldOverlay();
         gameUI.render();
     }
 
@@ -202,6 +217,7 @@ public class Game {
         mainMenu.dispose();
         settingsMenu.dispose();
         gameUI.dispose();
+        player.dispose();
         newWorldMenu.dispose();
 
         Init.particleSystem.dispose();
@@ -299,8 +315,7 @@ public class Game {
     private void giveStartingItems() {
         player.inventory.add(Items.unrefinedCopper, 75);
         player.inventory.add(Items.unrefinedIron, 24);
-        player.inventory.add(Items.conveyor, 40);
-        player.inventory.add(Items.cornerConveyor, 31);
+        player.inventory.add(Items.conveyor, 71);
         player.inventory.add(Items.stone, 19);
         player.inventory.add(Items.stoneFurnace, 2);
         player.inventory.add(Items.coal, 190);

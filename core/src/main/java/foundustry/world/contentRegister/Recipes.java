@@ -10,7 +10,7 @@ public class Recipes {
     /** furnace */
     copperIngot, ironIngot,
     /** assembler */
-    conveyor, cornerConveyor, unloader, tier1_assembler, lantern, solidFuelDrill, stoneFurnace
+    conveyor, unloader, router, tier1_assembler, lantern, solidFuelDrill, stoneFurnace
     ;
 
     public static void load() {
@@ -31,16 +31,16 @@ public class Recipes {
                 .output(Items.conveyor, 2)
                 .forType(ProductionType.ASSEMBLER);
 
-        cornerConveyor = new Recipe("Угловой конвейер", 0.5f)
-                .input(Items.copperIngot, 1)
-                .input(Items.ironIngot, 1)
-                .output(Items.cornerConveyor, 2)
-                .forType(ProductionType.ASSEMBLER);
-
         unloader = new Recipe("Разгрузчик", 3f)
                 .input(Items.copperIngot, 5)
                 .input(Items.ironIngot, 8)
                 .output(Items.unloader, 1)
+                .forType(ProductionType.ASSEMBLER);
+
+        router = new Recipe("Маршрутизатор", 1f)
+                .input(Items.copperIngot, 2)
+                .input(Items.ironIngot, 2)
+                .output(Items.router, 1)
                 .forType(ProductionType.ASSEMBLER);
 
         tier1_assembler = new Recipe("Сборщик первого уровня", 8f)
@@ -50,9 +50,10 @@ public class Recipes {
                 .output(Items.tier1_assembler, 1)
                 .forType(ProductionType.ASSEMBLER);
 
-        lantern = new Recipe("Фонарь", 2f)
-                .input(Items.copperPlate, 2)
-                .input(Items.ironPlate, 1)
+        lantern = new Recipe("Фонарь", 1f)
+                .input(Items.copperIngot, 2)
+                .input(Items.ironIngot, 1)
+                .input(Items.coal, 1)
                 .input(Items.glass, 3)
                 .output(Items.lantern, 1)
                 .forType(ProductionType.ASSEMBLER);

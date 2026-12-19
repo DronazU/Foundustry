@@ -13,7 +13,9 @@ import foundustry.world.contentType.block.environment.Floor;
 import foundustry.world.contentType.NothingBlock;
 import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
+import foundustry.world.contentType.block.logistics.Router;
 import foundustry.world.contentType.block.logistics.Unloader;
+import foundustry.world.contentType.block.power.Lantern;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
 
@@ -25,7 +27,7 @@ public class Blocks {
     oreCopper, oreStone,
 
     /** logistic */
-    conveyor, cornerConveyor, unloader,
+    conveyor, unloader, router,
 
     /** production */
     stoneFurnace, solidFuelDrill, tier1_assembler, lantern
@@ -84,14 +86,11 @@ public class Blocks {
             canRotate = true;
             speed = 1.5f;
         }};
-        cornerConveyor = new Conveyor("conveyor_corner") {{
-            localizedName = "Угловой конвейер";
-            speed = 1.5f;
-            canRotate = true;
-            defaultCorner = true;
-        }};
         unloader = new Unloader("unloader") {{
             localizedName = "Разгрузчик";
+        }};
+        router = new Router("router") {{
+            localizedName = "Маршрутизатор";
         }};
         // Logistic endregion
 
@@ -117,8 +116,16 @@ public class Blocks {
             size = 3;
             fuelConsumption = 160f;
         }};
-        lantern = new GenericCrafter("lantern", ProductionType.FURNACE);
         // Production endregion
+
+        // Power region
+        lantern = new Lantern("lantern") {{
+            localizedName = "Фонарь";
+            fuelConsumption = 70f;
+            lightRadius = 14f * foundustry.core.Vars.tileSize;
+            lightIntensity = 0.35f;
+        }};
+        // Power endregion
 
         for (Block block : Vars.blocks) {
             block.load();

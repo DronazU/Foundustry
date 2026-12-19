@@ -2,7 +2,6 @@ package foundustry.ui.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import foundustry.graphics.Fonts;
@@ -11,51 +10,36 @@ import foundustry.ui.UI;
 import foundustry.ui.UiLayout;
 import foundustry.world.player.inventory.Inventory;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
 public class InventoryUI extends UI {
+
     private static final int COLUMNS = 8;
+    private static final int ROWS = 7;
+    private static final int SLOT_COUNT = COLUMNS * ROWS;
 
-    private static final float SLOT_SIZE = 60f;
-    private static final float GAP = 8f;
-    private static final float SLOT_RADIUS = 8f;
-    private static final float PANEL_RADIUS = 12f;
-
-    private static final float PANEL_SIDE_MARGIN = 56f;
-    private static final float PANEL_BOTTOM = 90f;
-    private static final float PANEL_HEIGHT_MARGIN = 180f;
-    private static final float GRID_TOP_MARGIN = 175f;
-    private static final float PANEL_GAP = 20f;
-
-    private static final float ITEM_INSET_X = 10f;
-    private static final float ITEM_INSET_Y = 12f;
-    private static final float ITEM_SIZE = 40f;
+    private static final float SLOT_SIZE = 56f;
+    private static final float GAP = 6f;
+    private static final float PANEL_SIDE_MARGIN = 20f;
+    private static final float PANEL_GAP = 18f;
+    private static final float GRID_TOP_MARGIN = 78f;
 
     private static final float GRID_WIDTH =
             COLUMNS * SLOT_SIZE + (COLUMNS - 1) * GAP;
 
     private static final float PANEL_WIDTH =
-            GRID_WIDTH + PANEL_SIDE_MARGIN;
-
-    private static final Color PANEL_COLOR =
-            new Color(0.12f, 0.12f, 0.12f, 0.5f);
-
-    private static final Color SLOT_COLOR =
-            new Color(0.22f, 0.22f, 0.22f, 1f);
+            GRID_WIDTH + PANEL_SIDE_MARGIN * 2f;
 
     private final Inventory inventory;
     private final Hotbar hotbar;
-
-    private final List<Item> sortedItems = new ArrayList<>();
+    private final CursorStack cursor;
+    private final InventoryGrid grid = new InventoryGrid(SLOT_COUNT);
 
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shape = new ShapeRenderer();
 
-    public InventoryUI(Inventory inventory, Hotbar hotbar) {
+    public InventoryUI(Inventory inventory, Hotbar hotbar, CursorStack cursor) {
         this.inventory = inventory;
         this.hotbar = hotbar;
+        this.cursor = cursor;
 
         setVisible(false);
     }
@@ -64,170 +48,218 @@ public class InventoryUI extends UI {
     public void update() {
         if (!isVisible()) return;
 
-        if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+        grid.sync(inventory);
+
+        int hovered = slotAtMouse();
+        if (hovered < 0) return;
+
+        Item slotItem = grid.get(hovered);
+        int slotAmount = slotItem == null ? 0 : inventory.get(slotItem);
+
+        int actions = SlotInteractions.storageHoverActions(
+                cursor,
+                slotItem,
+                slotAmount,
+                false
+        );
+
+        if (slotItem != null && slotAmount > 0) {
+            actions |= CursorStack.ACTION_ASSIGN_HOTBAR;
+        }
+
+        if (slotItem != null && slotAmount > 0) {
+            cursor.setHover(slotItem, slotAmount, actions);
+        } else if (cursor.hasItems()) {
+            cursor.setHover(cursor.getItem(), cursor.getAmount(), actions);
+        }
+
+        if (SlotInteractions.handleQ(cursor, slotItem, inventory, grid)) {
             return;
         }
 
-        List<Item> items = getSortedItems();
-
-        for (int i = 0; i < items.size(); i++) {
-            if (UiLayout.mouseOver(
-                    slotX(i),
-                    slotY(i),
-                    SLOT_SIZE,
-                    SLOT_SIZE
-            )) {
-                hotbar.setItem(
-                        hotbar.getSelectedSlot(),
-                        items.get(i)
-                );
-                return;
-            }
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)
+                && slotItem != null
+                && slotAmount > 0) {
+            hotbar.setItem(hotbar.getSelectedSlot(), slotItem);
+            cursor.consumePointer();
+            return;
         }
+
+        int button = pressedButton();
+        if (button < 0) return;
+
+        SlotInteractions.handleStorageSlot(
+                inventory,
+                grid,
+                hovered,
+                cursor,
+                button,
+                SlotInteractions.isShiftDown(),
+                SlotInteractions.isCtrlDown(),
+                null
+        );
+
+        grid.sync(inventory);
+        cursor.consumePointer();
     }
 
     @Override
     public void render() {
         if (!isVisible()) return;
 
-        List<Item> items = getSortedItems();
+        grid.sync(inventory);
 
         float panelX = panelX();
-        float panelHeight =
-                Gdx.graphics.getHeight() - PANEL_HEIGHT_MARGIN;
+        float panelBottom = panelBottom();
+        float panelHeight = panelHeight();
+        float panelTop = panelBottom + panelHeight;
+
+        int hoveredSlot = slotAtMouse();
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
+        UiStyle.drawPanel(shape, panelX, panelBottom, PANEL_WIDTH, panelHeight);
 
-        shape.setColor(PANEL_COLOR);
+        for (int i = 0; i < grid.size(); i++) {
+            Item item = grid.get(i);
+            int amount = item == null ? 0 : inventory.get(item);
+            boolean hovered = i == hoveredSlot;
+            boolean hasCursor = cursor.hasItems();
 
-        drawRoundedRect(
-                panelX,
-                PANEL_BOTTOM,
-                PANEL_WIDTH,
-                panelHeight,
-                PANEL_RADIUS
-        );
+            boolean compatible = hasCursor
+                    && (item == null || item == cursor.getItem());
+            boolean validDrop = hovered && hasCursor && compatible;
+            boolean partial = hovered
+                    && hasCursor
+                    && item == cursor.getItem()
+                    && cursor.getTransferAmount() < cursor.getAmount();
 
-        shape.setColor(SLOT_COLOR);
-
-        for (int i = 0; i < items.size(); i++) {
-            drawRoundedRect(
+            UiStyle.drawSlot(
+                    shape,
                     slotX(i),
                     slotY(i),
                     SLOT_SIZE,
-                    SLOT_SIZE,
-                    SLOT_RADIUS
+                    hovered,
+                    false,
+                    validDrop,
+                    false,
+                    partial
             );
         }
-
         shape.end();
 
         batch.begin();
-        
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
 
-            if (item.region == null) continue;
+        UiStyle.drawText(
+                batch,
+                Fonts.ui,
+                "ИНВЕНТАРЬ",
+                panelX + PANEL_SIDE_MARGIN,
+                panelTop - 31f,
+                UiStyle.TEXT,
+                true
+        );
 
+        Item hoveredItem = hoveredSlot >= 0 ? grid.get(hoveredSlot) : null;
+
+        for (int i = 0; i < grid.size(); i++) {
             float x = slotX(i);
             float y = slotY(i);
+            Item item = grid.get(i);
 
-            batch.draw(
-                    item.region,
-                    x + ITEM_INSET_X,
-                    y + ITEM_INSET_Y,
-                    ITEM_SIZE,
-                    ITEM_SIZE
-            );
-        }
+            if (item != null) {
+                int amount = inventory.get(item);
+                float iconSize = SLOT_SIZE - 12f;
 
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
+                UiStyle.drawItem(
+                        batch,
+                        item,
+                        x + 6f,
+                        y + 6f,
+                        iconSize,
+                        1f
+                );
+                UiStyle.drawCount(batch, amount, x, y, SLOT_SIZE, false);
 
-            float x = slotX(i);
-            float y = slotY(i);
-
-            Fonts.ui.draw(
-                    batch,
-                    String.valueOf(inventory.get(item)),
-                    x + SLOT_SIZE - 25f,
-                    y + 9f
-            );
+                if (i == hoveredSlot
+                        && cursor.hasItems()
+                        && cursor.getItem() != item) {
+                    // Faint replacement preview for a swap.
+                    UiStyle.drawItem(
+                            batch,
+                            cursor.getItem(),
+                            x + 6f,
+                            y + 6f,
+                            iconSize,
+                            0.22f
+                    );
+                }
+            } else if (i == hoveredSlot
+                    && cursor.hasItems()
+                    && hoveredItem == null) {
+                // Subtle ghost preview for a valid empty slot.
+                float iconSize = SLOT_SIZE - 12f;
+                UiStyle.drawItem(
+                        batch,
+                        cursor.getItem(),
+                        x + 6f,
+                        y + 6f,
+                        iconSize,
+                        0.32f
+                );
+            }
         }
 
         batch.end();
     }
 
-    private void drawRoundedRect(
-            float x,
-            float y,
-            float width,
-            float height,
-            float radius
-    ) {
-        shape.rect(
-                x + radius,
-                y,
-                width - radius * 2f,
-                height
-        );
+    private int pressedButton() {
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            return Input.Buttons.LEFT;
+        }
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
+            return Input.Buttons.RIGHT;
+        }
+        return -1;
+    }
 
-        shape.rect(
-                x,
-                y + radius,
-                width,
-                height - radius * 2f
-        );
-
-        shape.circle(x + radius, y + radius, radius, 12);
-        shape.circle(x + width - radius, y + radius, radius, 12);
-        shape.circle(x + radius, y + height - radius, radius, 12);
-        shape.circle(
-                x + width - radius,
-                y + height - radius,
-                radius,
-                12
-        );
+    private int slotAtMouse() {
+        for (int i = 0; i < grid.size(); i++) {
+            if (UiLayout.mouseOver(slotX(i), slotY(i), SLOT_SIZE, SLOT_SIZE)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private float panelX() {
         float totalWidth = PANEL_WIDTH * 2f + PANEL_GAP;
-
         return (Gdx.graphics.getWidth() - totalWidth) / 2f;
     }
 
-    private float slotX(int index) {
-        float startX = panelX()
-                + (PANEL_WIDTH - GRID_WIDTH) / 2f;
+    private float panelHeight() {
+        return Math.min(540f, Gdx.graphics.getHeight() - 160f);
+    }
 
-        return UiLayout.slotX(
-                startX,
-                index,
-                COLUMNS,
-                SLOT_SIZE,
-                GAP
+    private float panelBottom() {
+        return Math.max(
+                86f,
+                (Gdx.graphics.getHeight() - panelHeight()) / 2f - 10f
         );
+    }
+
+    private float slotX(int index) {
+        return panelX()
+                + PANEL_SIDE_MARGIN
+                + (index % COLUMNS) * (SLOT_SIZE + GAP);
     }
 
     private float slotY(int index) {
-        return UiLayout.slotY(
-                Gdx.graphics.getHeight() - GRID_TOP_MARGIN,
-                index,
-                COLUMNS,
-                SLOT_SIZE,
-                GAP
-        );
-    }
+        float panelTop = panelBottom() + panelHeight();
+        float gridTop = panelTop - GRID_TOP_MARGIN;
 
-    private List<Item> getSortedItems() {
-        sortedItems.clear();
-        sortedItems.addAll(inventory.getItems().keySet());
-
-        sortedItems.sort(Comparator
-                .comparingInt((Item item) -> item.category.ordinal())
-                .thenComparing(item -> item.name));
-
-        return sortedItems;
+        return gridTop
+                - SLOT_SIZE
+                - (index / COLUMNS) * (SLOT_SIZE + GAP);
     }
 
     @Override

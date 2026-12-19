@@ -27,119 +27,119 @@ grass
   index: -1
 nothing
   rotate: false
-  xy: 960, 26
-  size: 32, 32
-  orig: 32, 32
-  offset: 0, 0
-  index: -1
-ore-coal
-  rotate: false
-  xy: 994, 26
-  size: 32, 32
-  orig: 32, 32
-  offset: 0, 0
-  index: 1
-ore-coal
-  rotate: false
   xy: 1028, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 2
+  index: -1
 ore-coal
   rotate: false
   xy: 1062, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 3
-ore-copper
+  index: 1
+ore-coal
   rotate: false
   xy: 1096, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 1
-ore-copper
+  index: 2
+ore-coal
   rotate: false
   xy: 1130, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 2
+  index: 3
 ore-copper
   rotate: false
   xy: 1164, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 3
-ore-iron
+  index: 1
+ore-copper
   rotate: false
   xy: 1198, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 1
-ore-iron
+  index: 2
+ore-copper
   rotate: false
   xy: 1232, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 2
+  index: 3
 ore-iron
   rotate: false
   xy: 1266, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 3
-ore-stone
+  index: 1
+ore-iron
   rotate: false
   xy: 1300, 26
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 1
-ore-stone
+  index: 2
+ore-iron
   rotate: false
   xy: 1348, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 2
+  index: 3
 ore-stone
   rotate: false
   xy: 1382, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 3
-sand-floor
+  index: 1
+ore-stone
   rotate: false
   xy: 1416, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: -1
-sand-water
+  index: 2
+ore-stone
   rotate: false
   xy: 1450, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: -1
-stone
+  index: 3
+sand-floor
   rotate: false
   xy: 1518, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
+sand-water
+  rotate: false
+  xy: 1552, 58
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
+stone
+  rotate: false
+  xy: 1620, 58
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
 water
   rotate: false
-  xy: 1926, 58
+  xy: 1334, 24
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
@@ -256,62 +256,83 @@ conveyor
   orig: 32, 32
   offset: 0, 0
   index: 7
-unloader
+router
   rotate: false
-  xy: 1586, 58
+  xy: 1484, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 0
-unloader
-  rotate: false
-  xy: 1620, 58
-  size: 32, 32
-  orig: 32, 32
-  offset: 0, 0
-  index: 1
-unloader
-  rotate: false
-  xy: 1654, 58
-  size: 32, 32
-  orig: 32, 32
-  offset: 0, 0
-  index: 2
+  index: -1
 unloader
   rotate: false
   xy: 1688, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 3
+  index: 0
 unloader
   rotate: false
   xy: 1722, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 4
+  index: 1
 unloader
   rotate: false
   xy: 1756, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 5
+  index: 2
 unloader
   rotate: false
   xy: 1790, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
-  index: 6
+  index: 3
 unloader
   rotate: false
   xy: 1824, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
+  index: 4
+unloader
+  rotate: false
+  xy: 1858, 58
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: 5
+unloader
+  rotate: false
+  xy: 1892, 58
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: 6
+unloader
+  rotate: false
+  xy: 1926, 58
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
   index: 7
+lantern
+  rotate: false
+  xy: 960, 26
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
+lantern-top
+  rotate: false
+  xy: 994, 26
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
 solid-fuel-drill
   rotate: false
   xy: 2, 28
@@ -405,7 +426,7 @@ circle-shadow
   index: -1
 square-shadow
   rotate: false
-  xy: 1484, 58
+  xy: 1586, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
@@ -468,21 +489,21 @@ item-stone
   index: -1
 stone-brick
   rotate: false
-  xy: 1552, 58
+  xy: 1654, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 unrefined-copper
   rotate: false
-  xy: 1858, 58
+  xy: 1960, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 unrefined-iron
   rotate: false
-  xy: 1892, 58
+  xy: 1994, 58
   size: 32, 32
   orig: 32, 32
   offset: 0, 0

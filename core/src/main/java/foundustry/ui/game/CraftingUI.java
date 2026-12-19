@@ -20,50 +20,45 @@ import java.util.Comparator;
 import java.util.List;
 
 public class CraftingUI extends UI {
+
     private static final int COLUMNS = 8;
-    private static final int QUEUE_COLUMNS = 6;
+    private static final int ROWS = 3;
+    private static final int SLOT_COUNT = COLUMNS * ROWS;
 
-    private static final float SLOT_SIZE = 60f;
-    private static final float GAP = 8f;
-    private static final float SLOT_RADIUS = 8f;
-    private static final float PANEL_RADIUS = 12f;
+    private static final int QUEUE_COLUMNS = 8;
+    private static final int QUEUE_MAX_SLOTS = 24;
 
-    private static final float PANEL_SIDE_MARGIN = 56f;
-    private static final float PANEL_BOTTOM = 90f;
-    private static final float PANEL_HEIGHT_MARGIN = 180f;
-    private static final float GRID_TOP_MARGIN = 175f;
-    private static final float PANEL_GAP = 20f;
+    private static final float SLOT_SIZE = 56f;
+    private static final float GAP = 6f;
+    private static final float QUEUE_SLOT_SIZE = 46f;
+    private static final float QUEUE_GAP = 6f;
 
-    private static final float ITEM_SIZE = 40f;
-
-    private static final float QUEUE_SLOT_SIZE = 54f;
-    private static final float QUEUE_GAP = 8f;
-    private static final float QUEUE_TITLE_Y = 370f;
-    private static final float QUEUE_START_Y = 300f;
+    private static final float PANEL_SIDE_MARGIN = 20f;
+    private static final float PANEL_GAP = 18f;
+    private static final float GRID_TOP_MARGIN = 78f;
 
     private static final float GRID_WIDTH =
             COLUMNS * SLOT_SIZE + (COLUMNS - 1) * GAP;
 
     private static final float PANEL_WIDTH =
-            GRID_WIDTH + PANEL_SIDE_MARGIN;
+            GRID_WIDTH + PANEL_SIDE_MARGIN * 2f;
 
-    private static final Color PANEL_COLOR =
-            new Color(0.12f, 0.12f, 0.12f, 0.5f);
-
-    private static final Color SLOT_COLOR =
-            new Color(0.22f, 0.22f, 0.22f, 1f);
+    private static final Color DISABLED_TINT =
+            new Color(0.55f, 0.57f, 0.60f, 1f);
 
     private final Inventory inventory;
     private final CraftingQueue queue;
+    private final CursorStack cursor;
 
     private final List<Item> sortedItems = new ArrayList<>();
 
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shape = new ShapeRenderer();
 
-    public CraftingUI(Inventory inventory, CraftingQueue queue) {
+    public CraftingUI(Inventory inventory, CraftingQueue queue, CursorStack cursor) {
         this.inventory = inventory;
         this.queue = queue;
+        this.cursor = cursor;
 
         setVisible(false);
     }
@@ -72,32 +67,40 @@ public class CraftingUI extends UI {
     public void update() {
         if (!isVisible()) return;
 
-        if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+        int hovered = slotAtMouse();
+        if (hovered < 0) return;
+
+        List<Item> items = getSortedItems();
+        if (hovered >= items.size()) return;
+
+        Item item = items.get(hovered);
+        int craftable = inventory.getCraftableAmount(item);
+        boolean validRecipe = isRecipeItem(item);
+
+        int actions = 0;
+        if (cursor.hasItems() || inventory.get(item) > 0) {
+            actions |= CursorStack.ACTION_Q;
+        }
+        if (validRecipe && craftable > 0) {
+            actions |= CursorStack.ACTION_CRAFT;
+        }
+
+        cursor.setHover(item, craftable, actions);
+
+        if (SlotInteractions.handleQ(cursor, item, inventory, null)) {
             return;
         }
 
-        List<Item> items = getSortedItems();
+        boolean leftClick = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean rightClick = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
 
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-
-            if (!UiLayout.mouseOver(
-                    slotX(i),
-                    slotY(i),
-                    SLOT_SIZE,
-                    SLOT_SIZE
-            )) {
-                continue;
-            }
-
-            if (inventory.getCraftableAmount(item) > 0
-                    && item.inventoryCraftable
-                    && item.craftTime > 0f
-                    && item.requirements.getItems().size > 0) {
-                queue.add(item, 1, inventory);
-            }
-
+        if ((!leftClick && !rightClick) || !validRecipe || craftable <= 0) {
             return;
+        }
+
+        int craftCount = rightClick ? Math.min(5, craftable) : 1;
+        if (queue.add(item, craftCount, inventory)) {
+            cursor.consumePointer();
         }
     }
 
@@ -106,145 +109,138 @@ public class CraftingUI extends UI {
         if (!isVisible()) return;
 
         List<Item> items = getSortedItems();
-
         float panelX = panelX();
-        float panelHeight =
-                Gdx.graphics.getHeight() - PANEL_HEIGHT_MARGIN;
+        float panelBottom = panelBottom();
+        float panelHeight = panelHeight();
+        float panelTop = panelBottom + panelHeight;
+        float gridBottom = gridBottom();
+
+        int hoveredSlot = slotAtMouse();
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
+        UiStyle.drawPanel(shape, panelX, panelBottom, PANEL_WIDTH, panelHeight);
 
-        shape.setColor(PANEL_COLOR);
+        for (int i = 0; i < items.size() && i < SLOT_COUNT; i++) {
+            boolean hovered = i == hoveredSlot;
+            boolean craftable = isRecipeItem(items.get(i))
+                    && inventory.getCraftableAmount(items.get(i)) > 0;
 
-        drawRoundedRect(
-                panelX + PANEL_WIDTH + PANEL_GAP,
-                PANEL_BOTTOM,
-                PANEL_WIDTH,
-                panelHeight,
-                PANEL_RADIUS
-        );
-
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-
-            int craftable = inventory.getCraftableAmount(item);
-
-            if (!item.inventoryCraftable
-                    || item.craftTime <= 0f
-                    || item.requirements.getItems().size == 0) {
-                shape.setColor(Color.RED);
-            } else if (craftable > 0) {
-                shape.setColor(Color.LIGHT_GRAY);
-            } else {
-                shape.setColor(Color.GRAY);
-            }
-
-            drawRoundedRect(
+            UiStyle.drawSlot(
+                    shape,
                     slotX(i),
                     slotY(i),
                     SLOT_SIZE,
-                    SLOT_SIZE,
-                    SLOT_RADIUS
+                    hovered,
+                    false,
+                    false,
+                    false,
+                    craftable && hovered
             );
         }
 
         Array<CraftingEntry> entries = queue.getEntries();
+        int queueCount = Math.min(entries.size, QUEUE_MAX_SLOTS);
 
-        shape.setColor(SLOT_COLOR);
-
-        for (int i = 0; i < entries.size; i++) {
-            drawRoundedRect(
+        for (int i = 0; i < queueCount; i++) {
+            UiStyle.drawSlot(
+                    shape,
                     queueSlotX(i),
                     queueSlotY(i),
                     QUEUE_SLOT_SIZE,
-                    QUEUE_SLOT_SIZE,
-                    SLOT_RADIUS
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
             );
         }
-
         shape.end();
 
         batch.begin();
 
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-
-            if (item.region == null) continue;
-
-            float x = slotX(i);
-            float y = slotY(i);
-
-            batch.draw(
-                    item.region,
-                    x + 10f,
-                    y + 12f,
-                    ITEM_SIZE,
-                    ITEM_SIZE
-            );
-        }
-
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-
-            if (!item.inventoryCraftable
-                    || item.craftTime <= 0f
-                    || item.requirements.getItems().size == 0) {
-                continue;
-            }
-
-            float x = slotX(i);
-            float y = slotY(i);
-
-            Fonts.ui.draw(
-                    batch,
-                    String.valueOf(inventory.getCraftableAmount(item)),
-                    x + SLOT_SIZE - 25f,
-                    y + 9f
-            );
-        }
-
-        Fonts.ui.draw(
+        UiStyle.drawText(
                 batch,
-                "Очередь создания",
-                panelX + PANEL_WIDTH + PANEL_GAP + 20f,
-                QUEUE_TITLE_Y
+                Fonts.ui,
+                "СОЗДАНИЕ",
+                panelX + PANEL_SIDE_MARGIN,
+                panelTop - 31f,
+                UiStyle.TEXT,
+                true
         );
 
-        for (int i = 0; i < entries.size; i++) {
-            CraftingEntry entry = entries.get(i);
+        for (int i = 0; i < items.size() && i < SLOT_COUNT; i++) {
+            Item item = items.get(i);
+            float x = slotX(i);
+            float y = slotY(i);
+            boolean validRecipe = isRecipeItem(item);
+            int craftable = validRecipe ? inventory.getCraftableAmount(item) : 0;
 
-            float x = queueSlotX(i);
-            float y = queueSlotY(i);
-
-            if (entry.item.region != null) {
-                batch.draw(
-                        entry.item.region,
-                        x + 7f,
-                        y + 7f,
-                        40f,
-                        40f
+            if (validRecipe && craftable > 0) {
+                UiStyle.drawItem(
+                        batch,
+                        item,
+                        x + 6f,
+                        y + 6f,
+                        SLOT_SIZE - 12f,
+                        1f
+                );
+                UiStyle.drawCount(batch, craftable, x, y, SLOT_SIZE, false);
+            } else if (validRecipe) {
+                UiStyle.drawItemTinted(
+                        batch,
+                        item,
+                        x + 6f,
+                        y + 6f,
+                        SLOT_SIZE - 12f,
+                        DISABLED_TINT,
+                        0.55f
+                );
+            } else {
+                UiStyle.drawItem(
+                        batch,
+                        item,
+                        x + 6f,
+                        y + 6f,
+                        SLOT_SIZE - 12f,
+                        0.32f
                 );
             }
         }
 
-        for (int i = 0; i < entries.size; i++) {
-            CraftingEntry entry = entries.get(i);
+        UiStyle.drawText(
+                batch,
+                Fonts.ui,
+                "ОЧЕРЕДЬ СОЗДАНИЯ",
+                panelX + PANEL_SIDE_MARGIN,
+                gridBottom - 25f,
+                UiStyle.TEXT,
+                true
+        );
 
+        for (int i = 0; i < queueCount; i++) {
+            CraftingEntry entry = entries.get(i);
             float x = queueSlotX(i);
             float y = queueSlotY(i);
 
-            Fonts.ui.draw(
+            UiStyle.drawItem(
                     batch,
-                    String.valueOf(entry.amount),
-                    x + 4f,
-                    y + 10f
+                    entry.item,
+                    x + 5f,
+                    y + 5f,
+                    QUEUE_SLOT_SIZE - 10f,
+                    1f
             );
+            UiStyle.drawCount(batch, entry.amount, x, y, QUEUE_SLOT_SIZE, false);
 
             if (i == 0) {
-                Fonts.ui.draw(
+                UiStyle.drawText(
                         batch,
+                        Fonts.small,
                         String.format("%.1f", queue.getRemainingTime()),
-                        x + 13f,
-                        y + 31f
+                        x + 5f,
+                        y + QUEUE_SLOT_SIZE - 6f,
+                        UiStyle.ACCENT_TEXT,
+                        true
                 );
             }
         }
@@ -252,74 +248,70 @@ public class CraftingUI extends UI {
         batch.end();
     }
 
-    private void drawRoundedRect(
-            float x,
-            float y,
-            float width,
-            float height,
-            float radius
-    ) {
-        shape.rect(
-                x + radius,
-                y,
-                width - radius * 2f,
-                height
-        );
+    private boolean isRecipeItem(Item item) {
+        return item != null
+                && item.inventoryCraftable
+                && item.craftTime > 0f
+                && item.requirements.getItems().size > 0;
+    }
 
-        shape.rect(
-                x,
-                y + radius,
-                width,
-                height - radius * 2f
-        );
+    private int slotAtMouse() {
+        List<Item> items = getSortedItems();
+        int limit = Math.min(items.size(), SLOT_COUNT);
 
-        shape.circle(x + radius, y + radius, radius, 12);
-        shape.circle(x + width - radius, y + radius, radius, 12);
-        shape.circle(x + radius, y + height - radius, radius, 12);
-        shape.circle(
-                x + width - radius,
-                y + height - radius,
-                radius,
-                12
-        );
+        for (int i = 0; i < limit; i++) {
+            if (UiLayout.mouseOver(slotX(i), slotY(i), SLOT_SIZE, SLOT_SIZE)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private float panelX() {
         float totalWidth = PANEL_WIDTH * 2f + PANEL_GAP;
+        float left = (Gdx.graphics.getWidth() - totalWidth) / 2f;
+        return left + PANEL_WIDTH + PANEL_GAP;
+    }
 
-        return (Gdx.graphics.getWidth() - totalWidth) / 2f;
+    private float panelHeight() {
+        return Math.min(540f, Gdx.graphics.getHeight() - 160f);
+    }
+
+    private float panelBottom() {
+        return Math.max(
+                86f,
+                (Gdx.graphics.getHeight() - panelHeight()) / 2f - 10f
+        );
+    }
+
+    private float gridBottom() {
+        float panelTop = panelBottom() + panelHeight();
+        float gridTop = panelTop - GRID_TOP_MARGIN;
+        return gridTop - (ROWS * SLOT_SIZE + (ROWS - 1) * GAP);
     }
 
     private float slotX(int index) {
-        float startX = panelX()
-                + PANEL_WIDTH
-                + PANEL_GAP
-                + (PANEL_WIDTH - GRID_WIDTH) / 2f;
-
-        return UiLayout.slotX(
-                startX,
-                index,
-                COLUMNS,
-                SLOT_SIZE,
-                GAP
-        );
+        return panelX()
+                + PANEL_SIDE_MARGIN
+                + (index % COLUMNS) * (SLOT_SIZE + GAP);
     }
 
     private float slotY(int index) {
-        return UiLayout.slotY(
-                Gdx.graphics.getHeight() - GRID_TOP_MARGIN,
-                index,
-                COLUMNS,
-                SLOT_SIZE,
-                GAP
-        );
+        float panelTop = panelBottom() + panelHeight();
+        float gridTop = panelTop - GRID_TOP_MARGIN;
+
+        return gridTop
+                - SLOT_SIZE
+                - (index / COLUMNS) * (SLOT_SIZE + GAP);
     }
 
     private float queueSlotX(int index) {
+        float queueWidth =
+                QUEUE_COLUMNS * QUEUE_SLOT_SIZE
+                        + (QUEUE_COLUMNS - 1) * QUEUE_GAP;
         float startX = panelX()
-                + PANEL_WIDTH
-                + PANEL_GAP
-                + 20f;
+                + PANEL_SIDE_MARGIN
+                + (GRID_WIDTH - queueWidth) / 2f;
 
         return UiLayout.slotX(
                 startX,
@@ -331,9 +323,10 @@ public class CraftingUI extends UI {
     }
 
     private float queueSlotY(int index) {
-        return QUEUE_START_Y
-                - (index / QUEUE_COLUMNS)
-                * (QUEUE_SLOT_SIZE + QUEUE_GAP);
+        float queueTop = gridBottom() - 42f;
+        float firstRowY = queueTop - QUEUE_SLOT_SIZE;
+        return firstRowY
+                - (index / QUEUE_COLUMNS) * (QUEUE_SLOT_SIZE + QUEUE_GAP);
     }
 
     private List<Item> getSortedItems() {
@@ -344,7 +337,8 @@ public class CraftingUI extends UI {
         }
 
         sortedItems.sort(Comparator
-                .comparingInt((Item item) -> item.category.ordinal())
+                .comparingInt((Item item) ->
+                        item.category == null ? 0 : item.category.ordinal())
                 .thenComparing(item -> item.name));
 
         return sortedItems;

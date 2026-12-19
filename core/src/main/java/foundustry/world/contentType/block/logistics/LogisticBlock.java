@@ -8,5 +8,6 @@ public class LogisticBlock extends Block {
     public LogisticBlock(String name) {
         super(name);
         category = Category.LOGISTICS;
+        solid = false;
     }
 }

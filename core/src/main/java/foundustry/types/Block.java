@@ -12,6 +12,7 @@ public class Block {
     public String localizedName;
     public int size = 1;
     public boolean canRotate = false;
+    public boolean solid = true;
     public Category category = null;
     public boolean hasShadow = true;
     public boolean canFlip = false;

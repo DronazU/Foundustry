@@ -9,6 +9,7 @@ import foundustry.core.Vars;
 import foundustry.log.Log;
 import foundustry.types.Block;
 import foundustry.world.Building;
+import foundustry.world.contentRegister.Blocks;
 import foundustry.world.Chunk;
 import foundustry.world.Tile;
 import foundustry.world.WorldGenerationSettings;
@@ -258,6 +259,10 @@ public class SaveManager implements AutoCloseable {
     }
 
     private Block findBlock(String name) {
+        if ("conveyor_corner".equals(name)) {
+            return Blocks.conveyor;
+        }
+
         for (Block block : Vars.blocks) {
             if (block.name.equals(name)) {
                 return block;

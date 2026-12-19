@@ -14,7 +14,7 @@ public class UnitTypes {
     public static void load() {
         constructionDrone = new ConstructionDrone("construction-drone") {{
             speed = 3f * 60f;
-            size = 2;
+            size = 1;
         }};
 
         for (UnitType unit : Vars.units) {

@@ -104,7 +104,8 @@ public class World {
             for (int tileY = minTileY; tileY <= maxTileY; tileY++) {
                 Tile tile = getTile(tileX, tileY);
 
-                if (tile != null && tile.build != null) {
+                if (tile != null && tile.build != null
+                        && tile.build.block.solid) {
                     return true;
                 }
             }

@@ -12,6 +12,7 @@ import foundustry.types.item.Item;
 import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
 import foundustry.world.contentType.block.logistics.ConveyorItem;
+import foundustry.world.contentType.block.logistics.Router;
 import foundustry.world.contentType.block.production.Drill;
 
 public class Tile {
@@ -180,7 +181,11 @@ public class Tile {
 
         if (target != null
                 && !(target.block instanceof Conveyor)
-                && target.acceptConveyorItem(front.item)) {
+                && target.acceptConveyorItem(
+                        front.item,
+                        outputX,
+                        outputY
+                )) {
             conveyorItems.removeIndex(0);
         }
     }
@@ -269,14 +274,36 @@ public class Tile {
     }
 
     public void drawConveyorItems(SpriteBatch batch, World world) {
-        if (!isBuildingAnchor() || !(build.block instanceof Conveyor conveyor)) {
+        if (!isBuildingAnchor()) {
             return;
         }
 
         float centerX = x + Vars.tileSize / 2f;
         float centerY = y + Vars.tileSize / 2f;
 
-        float itemSize = Vars.tileSize * 0.35f;
+        if (build.block instanceof Router router) {
+            Item buffered = router.getDisplayedItem(build);
+
+            if (buffered != null && buffered.region != null) {
+                float size = Vars.tileSize * 0.55f;
+
+                batch.draw(
+                        buffered.region,
+                        centerX - size / 2f,
+                        centerY - size / 2f,
+                        size,
+                        size
+                );
+            }
+
+            return;
+        }
+
+        if (!(build.block instanceof Conveyor conveyor)) {
+            return;
+        }
+
+        float itemSize = Vars.tileSize * 0.75f;
 
         int cornerInput = conveyor.getCornerInput(build, world);
         int visualRotation = conveyor.getVisualRotation(build, cornerInput);

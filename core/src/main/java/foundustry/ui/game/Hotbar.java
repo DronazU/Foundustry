@@ -2,7 +2,6 @@ package foundustry.ui.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import foundustry.core.game.Settings;
@@ -18,9 +17,8 @@ public class Hotbar extends UI {
     private static final float GAP = 5f;
     private static final float Y = 15f;
 
-    private static final float ITEM_INSET_X = 7f;
-    private static final float ITEM_INSET_Y = 9f;
-    private static final float ITEM_SIZE = 40f;
+    private static final float ITEM_INSET = 7f;
+    private static final float ITEM_SIZE = SLOT_SIZE - ITEM_INSET * 2f;
 
     private static final Settings.Action[] HOTBAR_ACTIONS = {
             Settings.Action.HOTBAR_1,
@@ -37,6 +35,7 @@ public class Hotbar extends UI {
 
     private final Inventory inventory;
     private final Settings settings;
+    private final CursorStack cursor;
     private final Item[] slots = new Item[SLOT_COUNT];
 
     private final SpriteBatch batch = new SpriteBatch();
@@ -44,13 +43,16 @@ public class Hotbar extends UI {
 
     private int selectedSlot;
 
-    public Hotbar(Inventory inventory, Settings settings) {
+    public Hotbar(Inventory inventory, Settings settings, CursorStack cursor) {
         this.inventory = inventory;
         this.settings = settings;
+        this.cursor = cursor;
     }
 
     @Override
     public void update() {
+        if (!isVisible()) return;
+
         for (int i = 0; i < SLOT_COUNT; i++) {
             int key = settings.getKey(HOTBAR_ACTIONS[i]);
 
@@ -59,38 +61,75 @@ public class Hotbar extends UI {
             }
         }
 
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-            int hovered = slotAtMouse();
+        int hovered = slotAtMouse();
+        if (hovered < 0) return;
 
-            if (hovered >= 0) {
-                selectedSlot = hovered;
+        Item item = slots[hovered];
+        int amount = item == null ? 0 : inventory.get(item);
+
+        int actions = CursorStack.ACTION_SELECT_HOTBAR;
+        if (item != null) {
+            if (cursor.hasItems() || amount > 0) {
+                actions |= CursorStack.ACTION_Q;
             }
+            cursor.setHover(item, amount, actions);
+        }
+
+        if (SlotInteractions.handleQ(cursor, item, inventory, null)) {
+            return;
+        }
+
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            selectedSlot = hovered;
+            cursor.consumePointer();
         }
     }
 
     public void scroll(float amountY) {
-        if (amountY == 0) return;
+        if (amountY == 0f || !isVisible()) return;
 
-        selectedSlot = (selectedSlot + (int) amountY + SLOT_COUNT)
-                % SLOT_COUNT;
+        int step = amountY > 0f ? 1 : -1;
+        selectedSlot = (selectedSlot + step + SLOT_COUNT) % SLOT_COUNT;
     }
 
     @Override
     public void render() {
+        if (!isVisible()) return;
+
         float startX = startX();
+        float totalWidth = SLOT_COUNT * SLOT_SIZE + (SLOT_COUNT - 1) * GAP;
+        int hoveredSlot = slotAtMouse();
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
 
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            shape.setColor(i == selectedSlot
-                    ? Color.GOLD
-                    : Color.DARK_GRAY);
+        // Hotbar backing plate
+        float plateX = startX - 8f;
+        float plateY = Y - 7f;
+        float plateWidth = totalWidth + 16f;
+        float plateHeight = SLOT_SIZE + 14f;
 
-            shape.rect(
-                    UiLayout.slotX(startX, i, SLOT_COUNT, SLOT_SIZE, GAP),
+        shape.setColor(0f, 0f, 0f, 0.45f);
+        shape.rect(plateX + 3f, plateY - 3f, plateWidth, plateHeight);
+        shape.setColor(UiStyle.PANEL_BORDER);
+        shape.rect(plateX - 2f, plateY - 2f, plateWidth + 4f, plateHeight + 4f);
+        shape.setColor(UiStyle.PANEL_BORDER_LIGHT);
+        shape.rect(plateX - 1f, plateY - 1f, plateWidth + 2f, plateHeight + 2f);
+        shape.setColor(0.07f, 0.077f, 0.085f, 0.95f);
+        shape.rect(plateX, plateY, plateWidth, plateHeight);
+
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            float x = slotX(i);
+
+            UiStyle.drawSlot(
+                    shape,
+                    x,
                     Y,
                     SLOT_SIZE,
-                    SLOT_SIZE
+                    i == hoveredSlot,
+                    i == selectedSlot,
+                    false,
+                    false,
+                    false
             );
         }
 
@@ -99,37 +138,44 @@ public class Hotbar extends UI {
         batch.begin();
 
         for (int i = 0; i < SLOT_COUNT; i++) {
-            float x = UiLayout.slotX(startX, i, SLOT_COUNT, SLOT_SIZE, GAP);
+            float x = slotX(i);
             Item item = slots[i];
 
-            Fonts.ui.draw(batch,
+            UiStyle.drawText(
+                    batch,
+                    Fonts.small,
                     i == 9 ? "0" : String.valueOf(i + 1),
-                    x + 4, Y + SLOT_SIZE - 4);
+                    x + 5f,
+                    Y + SLOT_SIZE - 6f,
+                    i == selectedSlot ? UiStyle.ACCENT_TEXT : UiStyle.TEXT_MUTED,
+                    true
+            );
 
             if (item == null) continue;
 
-            if (item.region != null) {
-                batch.draw(item.region,
-                        x + ITEM_INSET_X,
-                        Y + ITEM_INSET_Y,
-                        ITEM_SIZE,
-                        ITEM_SIZE);
-            }
-
             int amount = inventory.get(item);
+            float alpha = amount > 0 ? 1f : 0.35f;
 
-            Fonts.ui.draw(batch, String.valueOf(amount),
-                    x + SLOT_SIZE - 25, Y + 10);
+            UiStyle.drawItem(
+                    batch,
+                    item,
+                    x + ITEM_INSET,
+                    Y + ITEM_INSET,
+                    ITEM_SIZE,
+                    alpha
+            );
+
+            if (amount > 0) {
+                UiStyle.drawCount(batch, amount, x, Y, SLOT_SIZE, true);
+            }
         }
 
         batch.end();
     }
 
     private int slotAtMouse() {
-        float startX = startX();
-
         for (int i = 0; i < SLOT_COUNT; i++) {
-            float x = UiLayout.slotX(startX, i, SLOT_COUNT, SLOT_SIZE, GAP);
+            float x = slotX(i);
 
             if (UiLayout.mouseOver(x, Y, SLOT_SIZE, SLOT_SIZE)) {
                 return i;
@@ -137,6 +183,10 @@ public class Hotbar extends UI {
         }
 
         return -1;
+    }
+
+    private float slotX(int index) {
+        return startX() + index * (SLOT_SIZE + GAP);
     }
 
     private static float startX() {
@@ -147,6 +197,38 @@ public class Hotbar extends UI {
         if (slot < 0 || slot >= SLOT_COUNT) return;
 
         slots[slot] = item;
+    }
+
+    /**
+     * Makes the given item the active hotbar selection. Uses the existing slot
+     * when the item is already assigned, otherwise fills the first empty slot
+     * and falls back to replacing the currently selected slot.
+     */
+    public boolean selectItem(Item item) {
+        if (item == null) return false;
+
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (slots[i] == item) {
+                selectedSlot = i;
+                return true;
+            }
+        }
+
+        int target = -1;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (slots[i] == null) {
+                target = i;
+                break;
+            }
+        }
+
+        if (target < 0) {
+            target = selectedSlot;
+        }
+
+        slots[target] = item;
+        selectedSlot = target;
+        return true;
     }
 
     public Item getItem(int slot) {
@@ -171,6 +253,6 @@ public class Hotbar extends UI {
     }
 
     public boolean isMouseOver() {
-        return slotAtMouse() >= 0;
+        return isVisible() && slotAtMouse() >= 0;
     }
 }

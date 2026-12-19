@@ -15,6 +15,9 @@ public class GameUI extends UI {
     private final Inventory inventory;
     private final Settings settings;
 
+    private final CursorStack cursor;
+    private final CursorOverlay cursorOverlay = new CursorOverlay();
+
     private final Hotbar hotbar;
     private final InventoryUI inventoryUI;
     private final CraftingUI craftingUI;
@@ -26,10 +29,13 @@ public class GameUI extends UI {
         this.inventory = inventory;
         this.settings = settings;
 
-        hotbar = new Hotbar(inventory, settings);
-        inventoryUI = new InventoryUI(inventory, hotbar);
-        craftingUI = new CraftingUI(inventory, craftingQueue);
-        buildingUI = new BuildingUI(inventory);
+        cursor = new CursorStack(inventory);
+
+        hotbar = new Hotbar(inventory, settings, cursor);
+        cursor.setHotbar(hotbar);
+        inventoryUI = new InventoryUI(inventory, hotbar, cursor);
+        craftingUI = new CraftingUI(inventory, craftingQueue, cursor);
+        buildingUI = new BuildingUI(inventory, cursor);
 
         craftingUI.setVisible(false);
         buildingUI.setVisible(false);
@@ -43,6 +49,14 @@ public class GameUI extends UI {
 
     @Override
     public void update() {
+        cursor.beginFrame();
+
+        // Q with a held stack always returns it safely to the player's inventory.
+        if (Gdx.input.isKeyJustPressed(Input.Keys.Q) && cursor.hasItems()) {
+            cursor.returnAllToInventory();
+            cursor.markQHandled();
+        }
+
         if (Gdx.input.isKeyJustPressed(settings.getKey(Settings.Action.OPEN_INVENTORY))) {
             if (buildingUI.isVisible()) {
                 closeBuilding();
@@ -53,11 +67,22 @@ public class GameUI extends UI {
                 craftingUI.setVisible(visible);
                 Sounds.buttonClick.play();
             }
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)
+                && inventoryUI.isVisible()) {
+            inventoryUI.setVisible(false);
+            craftingUI.setVisible(false);
+            Sounds.buttonClick.play();
         }
 
         craftingQueue.update(Time.delta, inventory);
 
         super.update();
+    }
+
+    @Override
+    public void render() {
+        super.render();
+        cursorOverlay.render(cursor);
     }
 
     public void openBuilding(Building building) {
@@ -97,7 +122,27 @@ public class GameUI extends UI {
         return hotbar.getSelectedItem();
     }
 
+    public int getSelectedHotbarSlot() {
+        return hotbar.getSelectedSlot();
+    }
+
+    public CursorStack getCursor() {
+        return cursor;
+    }
+
+    public void setWorldHover(Item item, int amount, int actions) {
+        if (isInventoryOpen()) return;
+        cursor.setHover(item, amount, actions);
+    }
+
     public void scrollHotbar(float amountY) {
+        if (amountY == 0f) return;
+
+        if (cursor.hasItems()) {
+            cursor.adjustTransferAmount(amountY > 0f ? 1 : -1);
+            return;
+        }
+
         if (!buildingUI.isVisible()) {
             hotbar.scroll(amountY);
         }
@@ -105,5 +150,11 @@ public class GameUI extends UI {
 
     public CraftingQueue getCraftingQueue() {
         return craftingQueue;
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        cursorOverlay.dispose();
     }
 }
