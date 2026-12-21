@@ -2,6 +2,7 @@ package foundustry.ui.uiItems;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -30,8 +31,20 @@ public class Button extends UIItem {
     private final ShapeRenderer shape;
     private final SpriteBatch batch;
 
+    private Color defaultColor = DEFAULT_COLOR;
+    private Color defaultBorderColor = null;
+    private Color disabledColor = Color.DARK_GRAY;
+    private Color disabledBorderColor = null;
+    private Color borderColor = null;
+    private Color hoverColor = null;
+    private Color hoverBorderColor = null;
+    private Color textColor = Color.WHITE;
+    private Color disabledTextColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+    private float borderThickness = 2f;
+
     private Color color = DEFAULT_COLOR;
     private boolean textCentered;
+    private BitmapFont font;
 
     private Consumer<Button> hoverListener;
     private Consumer<Button> clickListener;
@@ -59,8 +72,19 @@ public class Button extends UIItem {
     public void update() {
         boolean hovered = enabled && isHovered();
 
-        if (hovered && hoverListener != null) {
-            hoverListener.accept(this);
+        if (hovered) {
+            if (hoverColor != null) {
+                setFillColor(hoverColor);
+                setBorderColor(hoverBorderColor);
+            }
+
+            if (hoverListener != null) {
+                hoverListener.accept(this);
+            }
+
+            if (hoverColor == null && hoverListener == null) {
+                setDefaultButtonState();
+            }
         } else {
             setDefaultButtonState();
         }
@@ -74,6 +98,17 @@ public class Button extends UIItem {
     @Override
     public void render() {
         shape.begin(ShapeRenderer.ShapeType.Filled);
+
+        if (borderColor != null) {
+            shape.setColor(borderColor);
+            shape.rect(
+                    x - borderThickness,
+                    y - borderThickness,
+                    width + borderThickness * 2f,
+                    height + borderThickness * 2f
+            );
+        }
+
         shape.setColor(color);
         shape.rect(x, y, width, height);
         shape.end();
@@ -90,14 +125,29 @@ public class Button extends UIItem {
     }
 
     private void drawText() {
+        BitmapFont font = getFont();
         float textX = x + TEXT_INSET_X;
 
         if (textCentered) {
-            layout.setText(Fonts.ui, text);
+            layout.setText(font, text);
             textX = x + (width - layout.width) / 2f;
         }
 
-        Fonts.ui.draw(batch, text, textX, y + height / 2f);
+        float textY = y + height / 2f
+                + font.getAscent()
+                + font.getCapHeight() / 2f;
+
+        font.setColor(enabled ? textColor : disabledTextColor);
+        font.draw(batch, text, textX, textY);
+        font.setColor(Color.WHITE);
+    }
+
+    private BitmapFont getFont() {
+        return font != null ? font : Fonts.ui;
+    }
+
+    public void setFont(BitmapFont font) {
+        this.font = font;
     }
 
     private void drawIcon() {
@@ -134,12 +184,57 @@ public class Button extends UIItem {
         this.color = color;
     }
 
+    public void setBorderColor(Color borderColor) {
+        this.borderColor = borderColor;
+    }
+
+    public void setBorderThickness(float borderThickness) {
+        this.borderThickness = Math.max(0f, borderThickness);
+    }
+
+    public void setTextColor(Color textColor) {
+        this.textColor = textColor == null ? Color.WHITE : textColor;
+    }
+
+    public void setDefaultStyle(
+            Color defaultFill,
+            Color defaultBorder,
+            Color hoverFill,
+            Color hoverBorder,
+            Color text
+    ) {
+        defaultColor = defaultFill == null ? DEFAULT_COLOR : defaultFill;
+        defaultBorderColor = defaultBorder;
+        hoverColor = hoverFill;
+        hoverBorderColor = hoverBorder;
+        textColor = text == null ? Color.WHITE : text;
+
+        setDefaultButtonState();
+    }
+
+    public void setDisabledStyle(
+            Color disabledFill,
+            Color disabledBorder,
+            Color disabledText
+    ) {
+        disabledColor = disabledFill == null ? Color.DARK_GRAY : disabledFill;
+        disabledBorderColor = disabledBorder;
+        disabledTextColor = disabledText == null
+                ? new Color(0.55f, 0.55f, 0.55f, 1f)
+                : disabledText;
+
+        if (!enabled) {
+            setDefaultButtonState();
+        }
+    }
+
     public void setTextCentered(boolean textCentered) {
         this.textCentered = textCentered;
     }
 
     public void setDefaultButtonState() {
-        setFillColor(enabled ? DEFAULT_COLOR : Color.DARK_GRAY);
+        color = enabled ? defaultColor : disabledColor;
+        borderColor = enabled ? defaultBorderColor : disabledBorderColor;
     }
 
     public void setEnabled(boolean enabled) {

@@ -13,7 +13,7 @@ public class Item {
     public float flammability = 0f;
     public float explosiveness = 0f;
     public float radioactivity = 0f;
-    public boolean stackable = true;
+    public int stackSize = 50;
     public int fuelEnergy = 0;
     public Block placeableBlock = Blocks.nothing;
     public float craftTime = 0f;

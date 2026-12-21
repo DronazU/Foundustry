@@ -4,10 +4,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 import static foundustry.core.Init.camera;
 
-/**
- * Base class for world space drawers.
- * Owns a single {@link SpriteBatch} and its begin/end lifecycle.
- */
 public abstract class Drawer {
 
     protected final SpriteBatch batch;

@@ -20,11 +20,10 @@ public class MenuBackground {
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
 
-        shape.setColor(0f, 0f, 0f, 0.45f);
+        shape.setColor(0f, 0f, 0f, 0.55f);
         shape.rect(0f, 0f, screenWidth, screenHeight);
 
-        shape.setColor(0.32f, 0.32f, 0.32f, 0.78f);
-        shape.rect(panelX, panelY, panelWidth, panelHeight);
+        UiStyle.drawPanel(shape, panelX, panelY, panelWidth, panelHeight);
 
         shape.end();
 

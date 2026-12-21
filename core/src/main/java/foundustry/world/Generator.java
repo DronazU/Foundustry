@@ -76,6 +76,7 @@ public class Generator {
                         floor
                 );
 
+                tile.chunk = chunk;
                 tile.ore = generateOre(worldX, worldY, floor);
                 chunk.tiles[x][y] = tile;
             }

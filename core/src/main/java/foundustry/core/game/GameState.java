@@ -7,6 +7,8 @@ public class GameState {
     private boolean continueGameRequested;
     private boolean settingsRequested;
 
+    private State settingsReturnState = State.MENU;
+
     public enum State {
         GAME,
         MENU,
@@ -21,6 +23,31 @@ public class GameState {
 
     public void setState(State otherState) {
         state = otherState;
+
+        if (otherState != State.SETTINGS) {
+            settingsReturnState = State.MENU;
+        }
+    }
+
+    public void openSettings() {
+        State origin = state == State.PAUSE ? State.PAUSE : State.MENU;
+
+        settingsReturnState = origin;
+        state = State.SETTINGS;
+    }
+
+    public void closeSettings() {
+        State target = settingsReturnState == State.PAUSE
+                ? State.PAUSE
+                : State.MENU;
+
+        settingsReturnState = State.MENU;
+        state = target;
+    }
+
+    public boolean isSettingsFromPause() {
+        return state == State.SETTINGS
+                && settingsReturnState == State.PAUSE;
     }
 
     public boolean is(State otherState) {

@@ -2,9 +2,9 @@ package foundustry.ui.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
+import foundustry.core.audio.Audio;
 import foundustry.core.game.GameState;
 import foundustry.core.game.Settings;
 import foundustry.graphics.Fonts;
@@ -14,12 +14,18 @@ import foundustry.ui.uiItems.Button;
 public class SettingsMenu extends UI {
 
     private static final float VOLUME_STEP = 0.1f;
-    private static final float ROW_GAP = 34f;
-    private static final int KEY_ROWS = 12;
-    private static final float BUTTON_HEIGHT = 27f;
+    private static final float VOLUME_ROW_GAP = 35f;
+    private static final int KEY_COLUMNS = 2;
 
     private static final float PANEL_WIDTH = 780f;
-    private static final float PANEL_HEIGHT = 770f;
+    private static final float PANEL_HEIGHT = 740f;
+
+    private static final float VOLUME_BUTTON_WIDTH = 55f;
+    private static final float VOLUME_BUTTON_HEIGHT = 28f;
+    private static final float KEY_BUTTON_WIDTH = 110f;
+    private static final float KEY_BUTTON_HEIGHT = 27f;
+    private static final float ACTION_BUTTON_WIDTH = 240f;
+    private static final float ACTION_BUTTON_HEIGHT = 45f;
 
     private final GameState state;
     private final Settings settings;
@@ -27,94 +33,209 @@ public class SettingsMenu extends UI {
     private final MenuBackground background = new MenuBackground();
     private final SpriteBatch batch = new SpriteBatch();
 
+    private final Button[][] volumeButtons = new Button[3][2];
+    private final Button[] assignButtons;
+    private final Button backButton;
+    private final Button resetButton;
+
     private Settings.Action waitingAction;
     private String status = "";
 
-    private final float panelX;
-    private final float panelY;
+    private int screenWidth = -1;
+    private int screenHeight = -1;
+    private float panelX;
+    private float panelY;
+    private float panelWidth;
+    private float panelHeight;
+    private float titleCenterY;
+    private final float[] volumeRowCenters = new float[3];
+    private float volumeNameX;
+    private float volumeValueCenterX;
+    private float statusCenterY;
+    private final float[] columnX = new float[KEY_COLUMNS];
+    private float columnWidth;
+    private float keyStartCenterY;
+    private float keyRowGap;
 
     public SettingsMenu(GameState state, Settings settings) {
         this.state = state;
         this.settings = settings;
 
-        float width = Math.min(PANEL_WIDTH, Gdx.graphics.getWidth() - 20f);
-        float height = Math.min(PANEL_HEIGHT, Gdx.graphics.getHeight() - 20f);
+        for (int type = 0; type < 3; type++) {
+            final int volumeType = type;
 
-        panelX = (Gdx.graphics.getWidth() - width) / 2f;
-        panelY = (Gdx.graphics.getHeight() - height) / 2f;
+            Button minus = createButton("-");
+            Button plus = createButton("+");
+            minus.setFont(Fonts.small);
+            plus.setFont(Fonts.small);
 
-        float centerX = panelX + width / 2f;
-        float centerY = panelY + height / 2f;
+            minus.onClick(b -> changeVolume(volumeType, -VOLUME_STEP));
+            plus.onClick(b -> changeVolume(volumeType, VOLUME_STEP));
 
-        addVolumeControls(centerX, centerY);
-        addKeyControls(centerY);
+            volumeButtons[type][0] = minus;
+            volumeButtons[type][1] = plus;
 
-        Button back = new Button(
-                centerX - 260f,
-                panelY + 15f,
-                240f,
-                45f,
-                "НАЗАД"
-        );
+            items.add(minus);
+            items.add(plus);
+        }
 
-        Button reset = new Button(
-                centerX + 20f,
-                panelY + 15f,
-                240f,
-                45f,
-                "ПО УМОЛЧАНИЮ"
-        );
+        Settings.Action[] actions = Settings.Action.values();
+        assignButtons = new Button[actions.length];
 
-        back.setTextCentered(true);
-        reset.setTextCentered(true);
+        for (int i = 0; i < actions.length; i++) {
+            final Settings.Action action = actions[i];
 
-        back.onHover(b -> b.setFillColor(Color.LIGHT_GRAY));
-        reset.onHover(b -> b.setFillColor(Color.LIGHT_GRAY));
+            Button assign = createButton("НАЗНАЧИТЬ");
+            assign.setFont(Fonts.small);
+            assign.onClick(b -> {
+                waitingAction = action;
+                status = "Нажмите новую клавишу";
+            });
 
-        back.onClick(b -> {
+            assignButtons[i] = assign;
+            items.add(assign);
+        }
+
+        backButton = createButton("НАЗАД");
+        resetButton = createButton("ПО УМОЛЧАНИЮ");
+
+        backButton.onClick(b -> {
             settings.save();
+            Audio.updateVolumes();
             waitingAction = null;
-            state.setState(GameState.State.MENU);
+            status = "";
+            state.closeSettings();
         });
 
-        reset.onClick(b -> {
+        resetButton.onClick(b -> {
             settings.resetDefaults();
+            Audio.updateVolumes();
             waitingAction = null;
             status = "Настройки сброшены";
         });
 
-        items.add(back);
-        items.add(reset);
+        items.add(backButton);
+        items.add(resetButton);
+
+        layout();
     }
 
-    private void addVolumeControls(float centerX, float centerY) {
-        addVolumeRow(centerX, centerY + 300f, 0);
-        addVolumeRow(centerX, centerY + 255f, 1);
-        addVolumeRow(centerX, centerY + 210f, 2);
+    private Button createButton(String text) {
+        Button button = new Button(0f, 0f, 0f, 0f, text);
+
+        button.setTextCentered(true);
+        UiStyle.styleButton(button, false);
+
+        return button;
     }
 
-    private void addVolumeRow(float centerX, float y, int type) {
-        Button minus = createButton(
-                centerX + 90f,
-                y - BUTTON_HEIGHT / 2f,
-                55f,
-                BUTTON_HEIGHT,
-                "-"
+    private int getKeyRows() {
+        int actions = Settings.Action.values().length;
+        return (actions + KEY_COLUMNS - 1) / KEY_COLUMNS;
+    }
+
+    private void ensureLayout() {
+        if (Gdx.graphics.getWidth() == screenWidth
+                && Gdx.graphics.getHeight() == screenHeight) {
+            return;
+        }
+
+        layout();
+    }
+
+    private void layout() {
+        screenWidth = Gdx.graphics.getWidth();
+        screenHeight = Gdx.graphics.getHeight();
+
+        panelWidth = Math.min(PANEL_WIDTH, screenWidth - 20f);
+        panelHeight = Math.min(PANEL_HEIGHT, screenHeight - 20f);
+        panelX = (screenWidth - panelWidth) / 2f;
+        panelY = (screenHeight - panelHeight) / 2f;
+
+        float centerX = panelX + panelWidth / 2f;
+        float panelTop = panelY + panelHeight;
+
+        float titleCapHeight = Fonts.title.getCapHeight();
+        titleCenterY = panelTop - 42f - titleCapHeight / 2f;
+
+        for (int i = 0; i < volumeRowCenters.length; i++) {
+            volumeRowCenters[i] = panelTop - 106f - i * VOLUME_ROW_GAP;
+        }
+
+        volumeNameX = panelX + 70f;
+
+        float plusX = panelX + panelWidth - 100f - VOLUME_BUTTON_WIDTH;
+        float minusX = plusX - 145f;
+        volumeValueCenterX =
+                (minusX + VOLUME_BUTTON_WIDTH + plusX) / 2f;
+
+        for (int type = 0; type < 3; type++) {
+            float buttonY = volumeRowCenters[type] - VOLUME_BUTTON_HEIGHT / 2f;
+
+            volumeButtons[type][0].setBounds(
+                    minusX,
+                    buttonY,
+                    VOLUME_BUTTON_WIDTH,
+                    VOLUME_BUTTON_HEIGHT
+            );
+            volumeButtons[type][1].setBounds(
+                    plusX,
+                    buttonY,
+                    VOLUME_BUTTON_WIDTH,
+                    VOLUME_BUTTON_HEIGHT
+            );
+        }
+
+        float actionY = panelY + 18f;
+        float actionGap = 40f;
+
+        backButton.setBounds(
+                centerX - actionGap / 2f - ACTION_BUTTON_WIDTH,
+                actionY,
+                ACTION_BUTTON_WIDTH,
+                ACTION_BUTTON_HEIGHT
+        );
+        resetButton.setBounds(
+                centerX + actionGap / 2f,
+                actionY,
+                ACTION_BUTTON_WIDTH,
+                ACTION_BUTTON_HEIGHT
         );
 
-        Button plus = createButton(
-                centerX + 235f,
-                y - BUTTON_HEIGHT / 2f,
-                55f,
-                BUTTON_HEIGHT,
-                "+"
-        );
+        statusCenterY = actionY + ACTION_BUTTON_HEIGHT + 22f;
 
-        minus.onClick(b -> changeVolume(type, -VOLUME_STEP));
-        plus.onClick(b -> changeVolume(type, VOLUME_STEP));
+        int rows = getKeyRows();
+        float sideMargin = 30f;
+        float columnGap = 20f;
 
-        items.add(minus);
-        items.add(plus);
+        columnWidth =
+                (panelWidth - sideMargin * 2f - columnGap) / KEY_COLUMNS;
+        columnX[0] = panelX + sideMargin;
+        columnX[1] = columnX[0] + columnWidth + columnGap;
+
+        keyStartCenterY = panelTop - 230f;
+        float keyBottomCenterY = panelY + 126f;
+
+        keyRowGap = rows > 1
+                ? (keyStartCenterY - keyBottomCenterY) / (rows - 1)
+                : 0f;
+
+        Settings.Action[] actions = Settings.Action.values();
+
+        for (int i = 0; i < actions.length; i++) {
+            int column = i / rows;
+            int row = i % rows;
+
+            float rowCenter = keyStartCenterY - row * keyRowGap;
+            float assignX = columnX[column] + columnWidth - KEY_BUTTON_WIDTH;
+
+            assignButtons[i].setBounds(
+                    assignX,
+                    rowCenter - KEY_BUTTON_HEIGHT / 2f,
+                    KEY_BUTTON_WIDTH,
+                    KEY_BUTTON_HEIGHT
+            );
+        }
     }
 
     private void changeVolume(int type, float amount) {
@@ -139,115 +260,96 @@ public class SettingsMenu extends UI {
         }
 
         settings.save();
-    }
-
-    private void addKeyControls(float centerY) {
-        Settings.Action[] actions = Settings.Action.values();
-
-        for (int i = 0; i < actions.length; i++) {
-            int column = i / KEY_ROWS;
-            int row = i % KEY_ROWS;
-
-            float columnX = panelX + (column == 0 ? 30f : 405f);
-            float y = centerY + 105f - row * ROW_GAP;
-
-            Settings.Action action = actions[i];
-
-            Button assign = createButton(
-                    columnX + 245f,
-                    y - BUTTON_HEIGHT / 2f,
-                    110f,
-                    BUTTON_HEIGHT,
-                    "НАЗНАЧИТЬ"
-            );
-
-            assign.onClick(b -> {
-                waitingAction = action;
-                status = "Нажмите новую клавишу";
-            });
-
-            items.add(assign);
-        }
-    }
-
-    private Button createButton(
-            float x,
-            float y,
-            float width,
-            float height,
-            String text
-    ) {
-        Button button = new Button(x, y, width, height, text);
-
-        button.setTextCentered(true);
-        button.onHover(b -> b.setFillColor(Color.LIGHT_GRAY));
-
-        return button;
+        Audio.updateVolumes();
     }
 
     @Override
     public void update() {
-        super.update();
+        ensureLayout();
 
-        if (waitingAction == null) return;
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            waitingAction = null;
-            status = "Назначение отменено";
-            return;
-        }
-
-        for (int key = 1; key < 256; key++) {
-            if (!Gdx.input.isKeyJustPressed(key)) continue;
-
-            if (settings.isKeyUsed(key, waitingAction)) {
-                status = "Эта клавиша уже используется";
+        if (waitingAction != null) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                waitingAction = null;
+                status = "Назначение отменено";
                 return;
             }
 
-            settings.setKey(waitingAction, key);
-            settings.save();
+            for (int key = 1; key < 256; key++) {
+                if (!Gdx.input.isKeyJustPressed(key)) continue;
 
-            waitingAction = null;
-            status = "Клавиша назначена";
+                if (settings.isKeyUsed(key, waitingAction)) {
+                    status = "Эта клавиша уже используется";
+                    return;
+                }
+
+                settings.setKey(waitingAction, key);
+                settings.save();
+
+                waitingAction = null;
+                status = "Клавиша назначена";
+                return;
+            }
+
             return;
         }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            settings.save();
+            Audio.updateVolumes();
+            status = "";
+            state.closeSettings();
+            return;
+        }
+
+        super.update();
     }
 
     @Override
     public void render() {
-        float centerX = panelX + Math.min(PANEL_WIDTH, Gdx.graphics.getWidth() - 20f) / 2f;
-        float centerY = panelY + Math.min(PANEL_HEIGHT, Gdx.graphics.getHeight() - 20f) / 2f;
+        ensureLayout();
 
-        background.render(
-                Math.min(PANEL_WIDTH, Gdx.graphics.getWidth() - 20f),
-                Math.min(PANEL_HEIGHT, Gdx.graphics.getHeight() - 20f)
-        );
-
+        background.render(panelWidth, panelHeight);
         super.render();
+
+        float centerX = panelX + panelWidth / 2f;
 
         batch.begin();
 
-        Fonts.ui.draw(batch, "НАСТРОЙКИ", centerX - 75f, centerY + 365f);
+        UiStyle.drawTextCentered(
+                batch,
+                Fonts.title,
+                "НАСТРОЙКИ",
+                centerX,
+                titleCenterY,
+                UiStyle.TEXT,
+                true
+        );
 
-        drawVolume(centerX, centerY + 300f, "Общая громкость", settings.masterVolume);
-        drawVolume(centerX, centerY + 255f, "Громкость музыки", settings.musicVolume);
-        drawVolume(centerX, centerY + 210f, "Громкость эффектов", settings.effectsVolume);
+        drawVolume(0, "Общая громкость", settings.masterVolume);
+        drawVolume(1, "Громкость музыки", settings.musicVolume);
+        drawVolume(2, "Громкость эффектов", settings.effectsVolume);
 
         Settings.Action[] actions = Settings.Action.values();
+        int rows = getKeyRows();
 
         for (int i = 0; i < actions.length; i++) {
-            int column = i / KEY_ROWS;
-            int row = i % KEY_ROWS;
+            int column = i / rows;
+            int row = i % rows;
 
-            float columnX = panelX + (column == 0 ? 30f : 405f);
-            float y = centerY + 105f - row * ROW_GAP;
+            float rowCenter = keyStartCenterY - row * keyRowGap;
+            float baseline = UiStyle.centeredTextY(
+                    Fonts.small,
+                    rowCenter
+            );
 
-            Fonts.small.draw(
+            UiStyle.drawText(
                     batch,
+                    Fonts.small,
                     getActionName(actions[i]),
-                    columnX,
-                    y + 5f
+                    columnX[column],
+                    baseline,
+                    UiStyle.TEXT_MUTED,
+                    true
             );
 
             String keyName = settings.getKeyName(actions[i]);
@@ -256,29 +358,57 @@ public class SettingsMenu extends UI {
                 keyName = "...";
             }
 
-            Fonts.small.draw(
+            UiStyle.drawText(
                     batch,
+                    Fonts.small,
                     keyName,
-                    columnX + 185f,
-                    y + 5f
+                    columnX[column] + columnWidth * 0.48f,
+                    baseline,
+                    waitingAction == actions[i]
+                            ? UiStyle.ACCENT_TEXT
+                            : UiStyle.TEXT,
+                    true
             );
         }
 
         if (!status.isEmpty()) {
-            Fonts.small.draw(batch, status, centerX - 75f, panelY + 75f);
+            UiStyle.drawTextCentered(
+                    batch,
+                    Fonts.small,
+                    status,
+                    centerX,
+                    statusCenterY,
+                    UiStyle.ACCENT_TEXT,
+                    true
+            );
         }
 
         batch.end();
     }
 
-    private void drawVolume(float centerX, float y, String name, float value) {
-        Fonts.ui.draw(batch, name, centerX - 320f, y);
+    private void drawVolume(int index, String name, float value) {
+        float rowCenter = volumeRowCenters[index];
 
-        Fonts.ui.draw(
+        UiStyle.drawText(
                 batch,
-                Math.round(value * 100f) + "%",
-                centerX + 150f,
-                y
+                Fonts.ui,
+                name,
+                volumeNameX,
+                UiStyle.centeredTextY(Fonts.ui, rowCenter),
+                UiStyle.TEXT,
+                true
+        );
+
+        String text = Math.round(value * 100f) + "%";
+
+        UiStyle.drawTextCentered(
+                batch,
+                Fonts.ui,
+                text,
+                volumeValueCenterX,
+                rowCenter,
+                UiStyle.ACCENT_TEXT,
+                true
         );
     }
 
@@ -291,6 +421,8 @@ public class SettingsMenu extends UI {
             case ROTATE_BLOCK: return "Поворот блока";
             case FLIP_BLOCK: return "Отражение блока";
             case MINE_ORE: return "Добыча руды";
+            case SHOOT: return "Стрельба";
+            case TOGGLE_CURSOR: return "Скрыть курсор";
             case ZOOM_IN: return "Приблизить камеру";
             case ZOOM_OUT: return "Отдалить камеру";
             case OPEN_INVENTORY: return "Открыть инвентарь";

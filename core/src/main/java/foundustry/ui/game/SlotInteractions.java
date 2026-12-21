@@ -5,9 +5,6 @@ import com.badlogic.gdx.Input;
 import foundustry.types.item.Item;
 import foundustry.world.player.inventory.Inventory;
 
-/**
- * Shared Factorio-style click handling for aggregate storage slots.
- */
 public final class SlotInteractions {
 
     public interface TransferTarget {
@@ -62,10 +59,6 @@ public final class SlotInteractions {
         return actions;
     }
 
-    /**
-     * Handles Q for a hovered UI slot. Q with a non-empty cursor returns the
-     * stack to the player; Q with an empty cursor pipettes the hovered item.
-     */
     public static boolean handleQ(
             CursorStack cursor,
             Item hoveredItem,
@@ -111,7 +104,7 @@ public final class SlotInteractions {
         if (!left && !right) return;
 
         Item slotItem = grid.get(slotIndex);
-        int slotAmount = slotItem == null ? 0 : inventory.get(slotItem);
+        int slotAmount = grid.getAmount(slotIndex);
 
         if (slotItem == null || slotAmount <= 0) {
             grid.clearSlot(slotIndex);
@@ -174,10 +167,14 @@ public final class SlotInteractions {
         }
 
         if (cursor.getItem() == slotItem) {
+            int capacity = InventoryGrid.maxStack(slotItem) - slotAmount;
+            if (capacity <= 0) return;
+
             int moveAmount = left
                     ? cursor.getTransferAmount()
                     : Math.max(1, (cursor.getAmount() + 1) / 2);
             moveAmount = Math.min(moveAmount, cursor.getAmount());
+            moveAmount = Math.min(moveAmount, capacity);
 
             if (moveAmount > 0) {
                 inventory.add(slotItem, moveAmount);
@@ -186,7 +183,6 @@ public final class SlotInteractions {
             return;
         }
 
-        // Different item type: LMB swaps the cursor stack with the slot stack.
         if (left) {
             Item heldItem = cursor.getItem();
             int heldAmount = cursor.getAmount();
@@ -210,6 +206,7 @@ public final class SlotInteractions {
 
         Item heldItem = cursor.getItem();
         int moveAmount = Math.min(requestedAmount, cursor.getAmount());
+        moveAmount = Math.min(moveAmount, InventoryGrid.maxStack(heldItem));
 
         if (moveAmount <= 0) return;
 

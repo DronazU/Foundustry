@@ -2,76 +2,52 @@ package foundustry.ui.game;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import foundustry.core.EventType;
 import foundustry.core.Events;
 import foundustry.core.game.GameState;
 import foundustry.graphics.Fonts;
 import foundustry.ui.UI;
 import foundustry.ui.uiItems.Button;
-import foundustry.ui.uiItems.Label;
 
 public class MainMenu extends UI {
 
+    private static final float PANEL_WIDTH = 460f;
+    private static final float PANEL_HEIGHT = 440f;
     private static final float BUTTON_WIDTH = 300f;
     private static final float BUTTON_HEIGHT = 55f;
     private static final float BUTTON_GAP = 12f;
+    private static final float TITLE_GAP = 42f;
 
-    private static final Color BACKGROUND_COLOR = Color.BLACK;
-    private static final Color HOVER_COLOR = new Color(0.65f, 0.65f, 0.65f, 1f);
-    private static final Color MUTED_COLOR = Color.GRAY;
+    private final GameState state;
 
     private final MenuBackground background = new MenuBackground();
-    private final GameState state;
+    private final SpriteBatch batch = new SpriteBatch();
+
+    private final Button continueButton;
+    private final Button newGameButton;
+    private final Button settingsButton;
+    private final Button exitButton;
+
+    private Boolean hasSave;
+
+    private int screenWidth = -1;
+    private int screenHeight = -1;
+    private float panelX;
+    private float panelY;
+    private float panelWidth;
+    private float panelHeight;
+    private float titleCenterY;
 
     public MainMenu(GameState state, boolean hasSave) {
         this.state = state;
 
-        float screenWidth = Gdx.graphics.getWidth();
-        float screenHeight = Gdx.graphics.getHeight();
+        continueButton = createButton("ПРОДОЛЖИТЬ ИГРУ", true);
+        newGameButton = createButton("НОВАЯ ИГРА", false);
+        settingsButton = createButton("НАСТРОЙКИ", false);
+        exitButton = createButton("ВЫХОД", false);
 
-        float centerX = screenWidth / 2f;
-        float firstButtonY = screenHeight / 2f + 70f;
-
-        Label title = new Label(
-                centerX,
-                firstButtonY + 110f,
-                "FOUNDustry",
-                Fonts.Style.TITLE,
-                true
-        );
-
-        Button continueButton = createButton(
-                centerX - BUTTON_WIDTH / 2f,
-                firstButtonY,
-                "ПРОДОЛЖИТЬ ИГРУ"
-        );
-
-        Button newGameButton = createButton(
-                centerX - BUTTON_WIDTH / 2f,
-                firstButtonY - BUTTON_HEIGHT - BUTTON_GAP,
-                "НОВАЯ ИГРА"
-        );
-
-        Button settingsButton = createButton(
-                centerX - BUTTON_WIDTH / 2f,
-                firstButtonY - (BUTTON_HEIGHT + BUTTON_GAP) * 2f,
-                "НАСТРОЙКИ"
-        );
-
-        Button exitButton = createButton(
-                centerX - BUTTON_WIDTH / 2f,
-                firstButtonY - (BUTTON_HEIGHT + BUTTON_GAP) * 3f,
-                "ВЫХОД"
-        );
-
-        continueButton.setEnabled(hasSave);
-
-        if (hasSave) {
-            continueButton.onClick(button -> state.requestContinueGame());
-        }
-
+        continueButton.onClick(button -> state.requestContinueGame());
         newGameButton.onClick(button -> state.requestNewWorld());
         settingsButton.onClick(button -> state.requestSettings());
 
@@ -80,40 +56,88 @@ public class MainMenu extends UI {
             Gdx.app.exit();
         });
 
-        Label version = new Label(
-                20f,
-                20f,
-                "v1.0-SNAPSHOT",
-                Fonts.Style.SMALL
-        );
-
-        version.setColor(MUTED_COLOR);
-
-        items.add(title);
         items.add(continueButton);
         items.add(newGameButton);
         items.add(settingsButton);
         items.add(exitButton);
-        items.add(version);
+
+        layout();
+        setHasSave(hasSave);
     }
 
-    private Button createButton(float x, float y, String text) {
-        Button button = new Button(
-                x,
-                y,
-                BUTTON_WIDTH,
-                BUTTON_HEIGHT,
-                text
-        );
+    public void setHasSave(boolean hasSave) {
+        if (this.hasSave != null && this.hasSave == hasSave) return;
+
+        this.hasSave = hasSave;
+
+        if (continueButton != null) {
+            continueButton.setEnabled(hasSave);
+        }
+    }
+
+    private Button createButton(String text, boolean primary) {
+        Button button = new Button(0f, 0f, BUTTON_WIDTH, BUTTON_HEIGHT, text);
 
         button.setTextCentered(true);
-        button.onHover(b -> b.setFillColor(HOVER_COLOR));
+        UiStyle.styleButton(button, primary);
 
         return button;
     }
 
+    private void ensureLayout() {
+        if (Gdx.graphics.getWidth() == screenWidth
+                && Gdx.graphics.getHeight() == screenHeight) {
+            return;
+        }
+
+        layout();
+    }
+
+    private void layout() {
+        screenWidth = Gdx.graphics.getWidth();
+        screenHeight = Gdx.graphics.getHeight();
+
+        panelWidth = Math.min(PANEL_WIDTH, screenWidth - 20f);
+        panelHeight = Math.min(PANEL_HEIGHT, screenHeight - 20f);
+        panelX = (screenWidth - panelWidth) / 2f;
+        panelY = (screenHeight - panelHeight) / 2f;
+
+        float centerX = panelX + panelWidth / 2f;
+        float panelTop = panelY + panelHeight;
+        float titleCapHeight = Fonts.title.getCapHeight();
+        float buttonsHeight = BUTTON_HEIGHT * 4f + BUTTON_GAP * 3f;
+        float contentHeight = titleCapHeight + TITLE_GAP + buttonsHeight;
+        float contentTop = panelTop - Math.max(
+                24f,
+                (panelHeight - contentHeight) / 2f
+        );
+
+        titleCenterY = contentTop - titleCapHeight / 2f;
+
+        float stackTop = contentTop - titleCapHeight - TITLE_GAP;
+        float buttonX = centerX - BUTTON_WIDTH / 2f;
+        float buttonY = stackTop - BUTTON_HEIGHT;
+
+        continueButton.setBounds(
+                buttonX,
+                buttonY,
+                BUTTON_WIDTH,
+                BUTTON_HEIGHT
+        );
+
+        buttonY -= BUTTON_HEIGHT + BUTTON_GAP;
+        newGameButton.setBounds(buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+
+        buttonY -= BUTTON_HEIGHT + BUTTON_GAP;
+        settingsButton.setBounds(buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+
+        buttonY -= BUTTON_HEIGHT + BUTTON_GAP;
+        exitButton.setBounds(buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+    }
+
     @Override
     public void update() {
+        ensureLayout();
         super.update();
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
@@ -123,13 +147,40 @@ public class MainMenu extends UI {
 
     @Override
     public void render() {
-        background.render(460f, 560f);
+        ensureLayout();
+
+        background.render(panelWidth, panelHeight);
         super.render();
+
+        batch.begin();
+
+        UiStyle.drawTextCentered(
+                batch,
+                Fonts.title,
+                "FOUNDustry",
+                panelX + panelWidth / 2f,
+                titleCenterY,
+                UiStyle.TEXT,
+                true
+        );
+
+        UiStyle.drawText(
+                batch,
+                Fonts.small,
+                "v1.0-SNAPSHOT",
+                20f,
+                30f,
+                UiStyle.TEXT_MUTED,
+                false
+        );
+
+        batch.end();
     }
 
     @Override
     public void dispose() {
         super.dispose();
         background.dispose();
+        batch.dispose();
     }
 }

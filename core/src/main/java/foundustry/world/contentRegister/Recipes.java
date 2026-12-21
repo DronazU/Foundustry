@@ -7,9 +7,9 @@ import foundustry.types.recipe.Recipe;
 
 public class Recipes {
     public static Recipe
-    /** furnace */
+
     copperIngot, ironIngot, glass, stoneBrick,
-    /** assembler */
+
     copperPlate, ironPlate, sand,
     conveyor, unloader, router, tier1_assembler, lantern, solidFuelDrill, stoneFurnace
     ;

@@ -14,6 +14,7 @@ import foundustry.core.Vars;
 import foundustry.core.audio.Sounds;
 import foundustry.core.game.Settings;
 import foundustry.core.game.Time;
+import foundustry.graphics.particle.BlockEffects;
 import foundustry.graphics.particle.Particle;
 import foundustry.graphics.particle.ParticleShape;
 import foundustry.types.Block;
@@ -50,10 +51,12 @@ public class Player {
     private static final float TICKS_PER_SECOND = 60f;
     private static final float MOVE_SOUND_SPEED_THRESHOLD = 5f;
     private static final float PARTICLE_INTERVAL = 0.1f;
-    private static final float WATER_DROWN_TIME = 8f;
-    private static final float DEEP_WATER_DROWN_TIME = 4f;
-    private static final float MINING_TIME = 4f;
-    private static final float MINING_RANGE = 4f * Vars.tileSize;
+    private static final float WATER_DROWN_TIME = 8f; /* Time to drown in shallow water */
+    private static final float DEEP_WATER_DROWN_TIME = 4f; /* Time to drown in deep water */
+    private static final float MINING_TIME = 4f; /* Time required to mine a block */
+    private static final float MINING_RANGE = 4f * Vars.tileSize; /* Maximum mining distance in pixels */
+    private static final float SHOOT_INTERVAL = 0.17f; /* Delay between player shots */
+    private static final float SHOT_OFFSET = 16f; /* Projectile spawn offset from player center */
 
     private boolean blockFlipX = false;
     private long moveSoundId = -1L;
@@ -74,21 +77,26 @@ public class Player {
     public final Inventory inventory = new Inventory();
     private final Settings settings;
 
-    public UnitType unit = UnitTypes.constructionDrone;
+    public static boolean CheatMode = false; /* Temporary test mode: blocks and resources are not consumed */
 
-    // Flashlight half-angle in degrees (60 = +-60 degrees from facing direction).
-    public float flashlightHalfAngle = 22.5f;
-    // Flashlight reach in world units (16 tiles by default).
-    public float flashlightRange = 12f * Vars.tileSize;
+    public static final float MAX_HEALTH = 100f; /* Player maximum health */
+    public float health = MAX_HEALTH; /* Current player health */
 
-    // Maximum distance from the player to the center of a placed block.
-    public float buildRadius = 8f * Vars.tileSize;
+    public UnitType unit = UnitTypes.constructionDrone; /* Player unit representation */
+
+    public float flashlightHalfAngle = 22.5f; /* Flashlight half-angle in degrees */
+
+    public float flashlightRange = 12f * Vars.tileSize; /* Flashlight range in pixels */
+
+    public float buildRadius = 8f * Vars.tileSize; /* Maximum block placement distance in pixels */
 
     private GameUI gameUI;
     private World world;
     private int blockRotation = 0;
 
     private final Vector3 mouseTile = new Vector3();
+    private final Vector3 mouseWorld = new Vector3(); /* Mouse position in world coordinates */
+    private float shootCooldown = 0f; /* Time until the next player shot */
 
     private final ShapeRenderer hoverShape = new ShapeRenderer();
     private final SpriteBatch hoverBatch = new SpriteBatch();
@@ -142,9 +150,58 @@ public class Player {
 
     public void update() {
         handleInput();
+        updateShooting();
         updateDrowning();
         build();
         updateMining();
+    }
+
+    // Fires minishots toward the mouse cursor while the shoot action is held.
+    private void updateShooting() {
+        if (shootCooldown > 0f) {
+            shootCooldown = Math.max(0f, shootCooldown - Time.delta);
+        }
+
+        if (world == null || gameUI == null
+                || gameUI.isBuildingOpen()
+                || gameUI.isInventoryOpen()) {
+            return;
+        }
+
+        if (!Gdx.input.isKeyPressed(settings.getKey(Settings.Action.SHOOT))) {
+            return;
+        }
+
+        updateAimRotation();
+
+        if (shootCooldown > 0f) return;
+
+        float dirX = -MathUtils.sinDeg(unit.rotation);
+        float dirY = MathUtils.cosDeg(unit.rotation);
+
+        world.firePlayerShot(
+                unit.x + dirX * SHOT_OFFSET,
+                unit.y + dirY * SHOT_OFFSET,
+                dirX,
+                dirY
+        );
+
+        shootCooldown = SHOOT_INTERVAL;
+    }
+
+    // Converts the mouse screen position to world space and rotates the player toward it.
+    private void updateAimRotation() {
+        mouseWorld.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
+        camera.update();
+        camera.unproject(mouseWorld);
+
+        float dx = mouseWorld.x - unit.x;
+        float dy = mouseWorld.y - unit.y;
+
+        if (dx * dx + dy * dy < 0.01f) return;
+
+        unit.rotation = MathUtils.atan2(-dx, dy)
+                * MathUtils.radiansToDegrees;
     }
 
     private void resetMining() {
@@ -211,6 +268,7 @@ public class Player {
             }
 
             inventory.add(ore.itemDrop, extracted);
+            world.markTileDirty(tileX, tileY);
             spawnMiningParticles(centerX, centerY, ore.itemDrop);
 
             if (ore.isDepleted()) {
@@ -301,6 +359,7 @@ public class Player {
         Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
+    // Tracks drowning progress in water and respawns the player on death.
     private void updateDrowning() {
         if (world == null) {
             return;
@@ -334,11 +393,28 @@ public class Player {
         }
     }
 
+    // Spawns death particles and respawns the player at the world spawn point.
     private void kill() {
         Sounds.unitExplode.play();
         spawnExplosionParticles();
         updateMoveSound(false);
         respawn();
+    }
+
+    // Applies player damage and kills the player at zero health.
+    public void damage(float amount) {
+        if (world == null || amount <= 0f || health <= 0f) return;
+
+        health = Math.max(0f, health - amount);
+
+        if (health <= 0f) {
+            kill();
+        }
+    }
+
+    // Restores full player health.
+    public void resetHealth() {
+        health = MAX_HEALTH;
     }
 
     private void spawnExplosionParticles() {
@@ -380,6 +456,8 @@ public class Player {
         unit.velocityY = 0f;
         unit.rotation = 0f;
         unit.drownProgress = 0f;
+        health = MAX_HEALTH;
+        shootCooldown = 0f;
         particleTimer = 0f;
         resetMining();
         camera.position.set(unit.x, unit.y, 0);
@@ -411,7 +489,6 @@ public class Player {
             updateWorldHover(tile, targetBuilding, cursor);
         }
 
-        // Ctrl + LMB / RMB on a machine: quick-insert the held or selected stack.
         if (!mouseOverHotbar
                 && ctrl
                 && (leftJust || rightJust)
@@ -422,7 +499,6 @@ public class Player {
             return;
         }
 
-        // World LMB: interact with the hovered object (open its interface).
         if (leftJust && !ctrl && !mouseOverHotbar) {
             if (targetBuilding != null && isProductionMachine(targetBuilding)) {
                 gameUI.openBuilding(targetBuilding);
@@ -436,7 +512,6 @@ public class Player {
             return;
         }
 
-        // Holding RMB deconstructs blocks continuously while dragging.
         if (Gdx.input.isButtonPressed(Input.Buttons.RIGHT)
                 && !mouseOverHotbar
                 && targetBuilding != null) {
@@ -445,7 +520,7 @@ public class Player {
             return;
         }
 
-        Item item = gameUI.getSelectedItem();
+        Item item = getActiveItem();
 
         if (item == null || item.placeableBlock == null
                 || item.placeableBlock == Blocks.nothing) {
@@ -466,7 +541,7 @@ public class Player {
             return;
         }
 
-        if (inventory.get(item) <= 0
+        if ((!CheatMode && getPlacementStock(item, cursor) <= 0)
                 || !isWithinBuildRange(tileX, tileY, selectedBlock)) {
             return;
         }
@@ -480,6 +555,50 @@ public class Player {
         );
 
         if (placed) {
+            consumePlacementItem(item, cursor);
+            playBlockPlaced(selectedBlock, tileX, tileY);
+        }
+    }
+
+    private void playBlockPlaced(Block block, int tileX, int tileY) {
+        BlockEffects.spawnPlaceEffect(world, block, tileX, tileY);
+        Sounds.build.play();
+    }
+
+    // Uses the cursor stack before the hotbar selection as the active building item.
+    private Item getActiveItem() {
+        if (gameUI == null) {
+            return null;
+        }
+
+        CursorStack cursor = gameUI.getCursor();
+        if (cursor != null && cursor.hasItems()) {
+            return cursor.getItem();
+        }
+
+        return gameUI.getSelectedItem();
+    }
+
+    private static boolean isCursorSource(CursorStack cursor, Item item) {
+        return cursor != null && cursor.hasItems() && cursor.getItem() == item;
+    }
+
+    private int getPlacementStock(Item item, CursorStack cursor) {
+        if (isCursorSource(cursor, item)) {
+            return cursor.getAmount();
+        }
+
+        return inventory.get(item);
+    }
+
+    private void consumePlacementItem(Item item, CursorStack cursor) {
+        if (CheatMode) {
+            return;
+        }
+
+        if (isCursorSource(cursor, item)) {
+            cursor.remove(1);
+        } else {
             inventory.remove(item, 1);
         }
     }
@@ -493,6 +612,14 @@ public class Player {
             if (item != null) {
                 inventory.add(item, 1);
             }
+
+            BlockEffects.spawnRemoveEffect(
+                    world,
+                    building.block,
+                    building.tileX,
+                    building.tileY
+            );
+            Sounds.buildBreak.play();
         }
     }
 
@@ -617,10 +744,7 @@ public class Player {
         );
     }
 
-    /**
-     * Subtle world-space preview over a compatible machine while the cursor
-     * holds a stack (or a machine is hovered with an empty cursor).
-     */
+    // Draws mining beam and machine transfer previews over the world.
     public void renderWorldOverlay() {
         if (world == null || gameUI == null) return;
 
@@ -727,7 +851,7 @@ public class Player {
             dragDirectionX = 0;
             dragDirectionY = 0;
 
-            if (inventory.get(item) > 0
+            if ((CheatMode || getPlacementStock(item, gameUI.getCursor()) > 0)
                     && placeConveyor(item, block, tileX, tileY, blockRotation)) {
                 dragPlacedTiles.add(tileKey(tileX, tileY));
             }
@@ -773,7 +897,7 @@ public class Player {
 
             boolean rotatePrevious = canRotatePreviousConveyor(dragTileX, dragTileY);
 
-            if (inventory.get(item) <= 0
+            if ((!CheatMode && getPlacementStock(item, gameUI.getCursor()) <= 0)
                     || !placeConveyor(item, block, nextX, nextY, rotation)) {
                 endConveyorDrag();
                 return;
@@ -785,6 +909,7 @@ public class Player {
                 if (previousTile != null && previousTile.build != null
                         && previousTile.build.block instanceof Conveyor) {
                     previousTile.build.rotation = rotation;
+                    world.markTileDirty(dragTileX, dragTileY);
                 }
             }
 
@@ -818,7 +943,8 @@ public class Player {
     }
 
     private boolean placeConveyor(Item item, Block block, int tileX, int tileY, int rotation) {
-        if (inventory.get(item) <= 0
+        CursorStack cursor = gameUI == null ? null : gameUI.getCursor();
+        if ((!CheatMode && getPlacementStock(item, cursor) <= 0)
                 || !isWithinBuildRange(tileX, tileY, block)) {
             return false;
         }
@@ -827,16 +953,24 @@ public class Player {
             return false;
         }
 
-        inventory.remove(item, 1);
+        consumePlacementItem(item, cursor);
+        playBlockPlaced(block, tileX, tileY);
 
         return true;
     }
 
-    private void endConveyorDrag() {
+    public void endConveyorDrag() {
         draggingConveyor = false;
         dragDirectionX = 0;
         dragDirectionY = 0;
         dragPlacedTiles.clear();
+    }
+
+    // Stops movement sounds, mining and conveyor dragging when leaving gameplay.
+    public void stopActivities() {
+        updateMoveSound(false);
+        endConveyorDrag();
+        resetMining();
     }
 
     private static boolean isDraggableConveyor(Block block) {
@@ -1021,11 +1155,7 @@ public class Player {
     }
 
     private boolean canRotateSelectedBlock() {
-        if (gameUI == null) {
-            return false;
-        }
-
-        Item item = gameUI.getSelectedItem();
+        Item item = getActiveItem();
 
         return item != null
                 && item.placeableBlock != null
@@ -1043,11 +1173,7 @@ public class Player {
     }
 
     private boolean canFlipSelectedBlock() {
-        if (gameUI == null) {
-            return false;
-        }
-
-        Item item = gameUI.getSelectedItem();
+        Item item = getActiveItem();
 
         return item != null
                 && item.placeableBlock != null
@@ -1059,7 +1185,7 @@ public class Player {
             return null;
         }
 
-        Item item = gameUI.getSelectedItem();
+        Item item = getActiveItem();
 
         if (item == null || item.placeableBlock == null
                 || item.placeableBlock == Blocks.nothing) {

@@ -12,7 +12,7 @@ import foundustry.ui.UiLayout;
 import foundustry.world.player.inventory.Inventory;
 
 public class Hotbar extends UI {
-    private static final int SLOT_COUNT = 10;
+    public static final int SLOT_COUNT = 10;
     private static final float SLOT_SIZE = 54f;
     private static final float GAP = 5f;
     private static final float Y = 15f;
@@ -102,7 +102,6 @@ public class Hotbar extends UI {
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
 
-        // Hotbar backing plate
         float plateX = startX - 8f;
         float plateY = Y - 7f;
         float plateWidth = totalWidth + 16f;
@@ -199,11 +198,19 @@ public class Hotbar extends UI {
         slots[slot] = item;
     }
 
-    /**
-     * Makes the given item the active hotbar selection. Uses the existing slot
-     * when the item is already assigned, otherwise fills the first empty slot
-     * and falls back to replacing the currently selected slot.
-     */
+    public void reset() {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            slots[i] = null;
+        }
+        selectedSlot = 0;
+    }
+
+    public void setSelectedSlot(int slot) {
+        if (slot < 0 || slot >= SLOT_COUNT) return;
+
+        selectedSlot = slot;
+    }
+
     public boolean selectItem(Item item) {
         if (item == null) return false;
 

@@ -3,6 +3,7 @@ package foundustry.ui.game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import foundustry.graphics.Fonts;
 import foundustry.types.item.Item;
@@ -38,14 +39,14 @@ public class BuildingUI extends UI {
 
     private static final float INVENTORY_TOP_MARGIN = 82f;
 
-    private static final float RECIPE_LABEL_MARGIN = 68f;
-    private static final float RECIPE_TOP_MARGIN = 82f;
-    private static final float INPUT_LABEL_MARGIN = 210f;
-    private static final float INPUT_TOP_MARGIN = 226f;
-    private static final float FUEL_LABEL_MARGIN = 290f;
-    private static final float FUEL_TOP_MARGIN = 306f;
-    private static final float OUTPUT_LABEL_MARGIN = 370f;
-    private static final float OUTPUT_TOP_MARGIN = 386f;
+    private static final int RECIPE_COLUMNS = 2;
+    private static final int FUEL_COLUMNS = 2;
+    private static final float PREVIEW_SIZE = 104f;
+    private static final float PREVIEW_GAP = 12f;
+    private static final float FLOW_GAP = 8f;
+    private static final float FLOW_TOP_MARGIN = 50f;
+    private static final float RECIPE_TOP_DEPTH = 92f;
+    private static final float FUEL_TOP_DEPTH = PREVIEW_SIZE + 12f;
 
     private static final class InputSlot {
         final Item item;
@@ -133,7 +134,7 @@ public class BuildingUI extends UI {
             }
 
             Item item = inventoryGrid.get(i);
-            int amount = item == null ? 0 : inventory.get(item);
+            int amount = item == null ? 0 : inventoryGrid.getAmount(i);
             boolean canInsert = item != null
                     && amount > 0
                     && MachineTransfer.canInsert(building, item);
@@ -254,7 +255,9 @@ public class BuildingUI extends UI {
                     && cursor.hasItems()
                     && cursor.getItem() == slot.item;
 
-            boolean canAccept = slot.recipeInput && cursorMatches;
+            boolean canAccept = slot.recipeInput
+                    && cursorMatches
+                    && roomFor(building.inputInventory, slot.item) > 0;
 
             int actions = machineHoverActions(
                     slot.item,
@@ -320,7 +323,8 @@ public class BuildingUI extends UI {
 
             boolean cursorCanInsert = cursor.hasItems()
                     && MachineTransfer.isFuel(cursor.getItem())
-                    && (slotItem == null || slotItem == cursor.getItem());
+                    && (slotItem == null || slotItem == cursor.getItem())
+                    && roomFor(building.fuelInventory, cursor.getItem()) > 0;
 
             int actions = machineHoverActions(
                     slotItem,
@@ -374,7 +378,7 @@ public class BuildingUI extends UI {
             }
 
             Item item = outputGrid.get(i);
-            int stored = item == null ? 0 : building.outputInventory.get(item);
+            int stored = item == null ? 0 : outputGrid.getAmount(i);
 
             int actions = machineHoverActions(
                     item,
@@ -482,9 +486,10 @@ public class BuildingUI extends UI {
         if (shift && left) {
             if (cursor.hasItems()) {
                 if (compatibleCursor) {
-                    int moved = cursor.getAmount();
-                    source.add(cursor.getItem(), moved);
-                    cursor.clear();
+                    Item held = cursor.getItem();
+                    int moved = Math.min(cursor.getAmount(), roomFor(source, held));
+                    source.add(held, moved);
+                    cursor.remove(moved);
                 }
                 return;
             }
@@ -503,9 +508,10 @@ public class BuildingUI extends UI {
         if (ctrl && left) {
             if (cursor.hasItems()) {
                 if (compatibleCursor) {
-                    int moved = cursor.getAmount();
-                    source.add(cursor.getItem(), moved);
-                    cursor.clear();
+                    Item held = cursor.getItem();
+                    int moved = Math.min(cursor.getAmount(), roomFor(source, held));
+                    source.add(held, moved);
+                    cursor.remove(moved);
                 }
                 return;
             }
@@ -524,8 +530,12 @@ public class BuildingUI extends UI {
         if (ctrl && right) {
             if (cursor.hasItems()) {
                 if (compatibleCursor) {
-                    int moved = (cursor.getAmount() + 1) / 2;
-                    source.add(cursor.getItem(), moved);
+                    Item held = cursor.getItem();
+                    int moved = Math.min(
+                            (cursor.getAmount() + 1) / 2,
+                            roomFor(source, held)
+                    );
+                    source.add(held, moved);
                     cursor.remove(moved);
                 }
                 return;
@@ -556,15 +566,24 @@ public class BuildingUI extends UI {
 
         if (!compatibleCursor) return;
 
+        Item held = cursor.getItem();
         int move = left
                 ? cursor.getTransferAmount()
                 : (cursor.getAmount() + 1) / 2;
         move = Math.min(move, cursor.getAmount());
+        move = Math.min(move, roomFor(source, held));
 
         if (move <= 0) return;
 
-        source.add(cursor.getItem(), move);
+        source.add(held, move);
         cursor.remove(move);
+    }
+
+    private int roomFor(Inventory source, Item item) {
+        return Math.max(
+                0,
+                InventoryGrid.maxStack(item) - source.get(item)
+        );
     }
 
     private void rebuildInputSlots() {
@@ -633,7 +652,6 @@ public class BuildingUI extends UI {
 
     private void drawBackgrounds() {
         float panelTop = panelTop();
-        float innerX = rightPanelX() + PANEL_SIDE_MARGIN;
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
 
@@ -652,7 +670,18 @@ public class BuildingUI extends UI {
                 panelHeight()
         );
 
-        // Player inventory slots
+        UiStyle.drawSlot(
+                shape,
+                previewX(),
+                previewY(),
+                PREVIEW_SIZE,
+                false,
+                false,
+                false,
+                false,
+                false
+        );
+
         for (int i = 0; i < inventoryGrid.size(); i++) {
             Item item = inventoryGrid.get(i);
             int amount = item == null ? 0 : inventory.get(item);
@@ -684,7 +713,6 @@ public class BuildingUI extends UI {
             );
         }
 
-        // Recipe slots
         if (building.block instanceof GenericCrafter crafter) {
             ArrayList<Recipe> recipes = getRecipes(crafter);
 
@@ -709,7 +737,6 @@ public class BuildingUI extends UI {
                 );
             }
 
-            // Input slots
             for (int i = 0; i < inputSlots.size() && i < COLUMNS; i++) {
                 InputSlot slot = inputSlots.get(i);
                 float x = inputSlotX(i);
@@ -719,7 +746,8 @@ public class BuildingUI extends UI {
                 boolean canAccept = slot.recipeInput
                         && slot.item != null
                         && cursor.hasItems()
-                        && cursor.getItem() == slot.item;
+                        && cursor.getItem() == slot.item
+                        && roomFor(building.inputInventory, slot.item) > 0;
                 boolean invalid = hovered
                         && cursor.hasItems()
                         && !canAccept;
@@ -752,7 +780,6 @@ public class BuildingUI extends UI {
             }
         }
 
-        // Fuel slots
         if (building.block.fuelConsumption > 0f) {
             for (int i = 0; i < fuelDisplayItems.size() && i < COLUMNS; i++) {
                 Item item = fuelDisplayItems.get(i);
@@ -763,7 +790,8 @@ public class BuildingUI extends UI {
                 boolean validDrop = hovered
                         && cursor.hasItems()
                         && MachineTransfer.isFuel(cursor.getItem())
-                        && (item == null || item == cursor.getItem());
+                        && (item == null || item == cursor.getItem())
+                        && roomFor(building.fuelInventory, cursor.getItem()) > 0;
                 boolean invalid = hovered
                         && cursor.hasItems()
                         && !validDrop;
@@ -782,7 +810,6 @@ public class BuildingUI extends UI {
             }
         }
 
-        // Output slots
         for (int i = 0; i < outputGrid.size(); i++) {
             float x = outputSlotX(i);
             float y = outputSlotY(i);
@@ -803,18 +830,26 @@ public class BuildingUI extends UI {
             );
         }
 
-        // Progress bar
-        float progressX = innerX;
-        float progressY = panelBottom() + 46f;
-        float progressWidth = PANEL_WIDTH - PANEL_SIDE_MARGIN * 2f;
+        float barX = barsX();
+        float barWidth = barsWidth();
         UiStyle.drawProgressBar(
                 shape,
-                progressX,
-                progressY,
-                progressWidth,
+                barX,
+                progressBarY(),
+                barWidth,
                 12f,
                 getProgress()
         );
+        if (building.block.fuelConsumption > 0f) {
+            UiStyle.drawProgressBar(
+                    shape,
+                    barX,
+                    fuelBarY(),
+                    barWidth,
+                    12f,
+                    getFuelProgress()
+            );
+        }
 
         shape.end();
     }
@@ -839,7 +874,7 @@ public class BuildingUI extends UI {
             boolean hovered = UiLayout.mouseOver(x, y, SLOT_SIZE, SLOT_SIZE);
 
             if (item != null) {
-                int amount = inventory.get(item);
+                int amount = inventoryGrid.getAmount(i);
                 float iconSize = SLOT_SIZE - 10f;
 
                 UiStyle.drawItem(
@@ -892,59 +927,60 @@ public class BuildingUI extends UI {
                 true
         );
 
+        drawBlockPreview();
+
         if (building.block instanceof GenericCrafter crafter) {
-            drawRecipes(crafter, x, top);
-            drawInputs(x, top);
-        } else if (building.block instanceof Drill) {
-            UiStyle.drawText(
-                    batch,
-                    Fonts.ui,
-                    "ДОБЫЧА",
-                    x,
-                    top - RECIPE_LABEL_MARGIN,
-                    UiStyle.TEXT,
-                    true
-            );
+            drawRecipes(crafter);
+            drawInputs();
         }
 
-        drawFuel(x, top);
-        drawOutputs(x, top);
+        drawFuel();
+        drawOutputs();
 
-        float progressLabelY = panelBottom() + 72f;
-        UiStyle.drawText(
-                batch,
-                Fonts.small,
-                "ПРОГРЕСС",
-                x,
-                progressLabelY,
-                UiStyle.TEXT_MUTED,
-                true
+        drawProgressPercent(getProgress(), progressBarY());
+        if (building.block.fuelConsumption > 0f) {
+            drawProgressPercent(getFuelProgress(), fuelBarY());
+        }
+    }
+
+    private void drawBlockPreview() {
+        TextureRegion region = building.getDrawRegion();
+        if (region == null
+                || region.getRegionWidth() <= 0
+                || region.getRegionHeight() <= 0) {
+            return;
+        }
+
+        float padding = 14f;
+        float areaSize = PREVIEW_SIZE - padding * 2f;
+        float scale = Math.min(
+                areaSize / region.getRegionWidth(),
+                areaSize / region.getRegionHeight()
         );
+        float drawWidth = region.getRegionWidth() * scale;
+        float drawHeight = region.getRegionHeight() * scale;
+        float drawX = previewX() + padding + (areaSize - drawWidth) / 2f;
+        float drawY = previewY() + padding + (areaSize - drawHeight) / 2f;
 
-        String percent = Math.round(getProgress() * 100f) + "%";
+        batch.setColor(1f, 1f, 1f, 1f);
+        batch.draw(region, drawX, drawY, drawWidth, drawHeight);
+    }
+
+    private void drawProgressPercent(float progress, float barY) {
+        String percent = Math.round(progress * 100f) + "%";
         float percentWidth = UiStyle.measure(Fonts.small, percent);
         UiStyle.drawText(
                 batch,
                 Fonts.small,
                 percent,
-                rightPanelX() + PANEL_WIDTH - PANEL_SIDE_MARGIN - percentWidth,
-                progressLabelY,
+                barsX() + barsWidth() - percentWidth,
+                barY + 26f,
                 UiStyle.ACCENT_TEXT,
                 true
         );
     }
 
-    private void drawRecipes(GenericCrafter crafter, float x, float top) {
-        UiStyle.drawText(
-                batch,
-                Fonts.ui,
-                "РЕЦЕПТЫ",
-                x,
-                top - RECIPE_LABEL_MARGIN,
-                UiStyle.TEXT,
-                true
-        );
-
+    private void drawRecipes(GenericCrafter crafter) {
         ArrayList<Recipe> recipes = getRecipes(crafter);
 
         for (int i = 0; i < recipes.size(); i++) {
@@ -975,17 +1011,7 @@ public class BuildingUI extends UI {
         }
     }
 
-    private void drawInputs(float x, float top) {
-        UiStyle.drawText(
-                batch,
-                Fonts.ui,
-                "ВХОД",
-                x,
-                top - INPUT_LABEL_MARGIN,
-                UiStyle.TEXT,
-                true
-        );
-
+    private void drawInputs() {
         for (int i = 0; i < inputSlots.size() && i < COLUMNS; i++) {
             InputSlot slot = inputSlots.get(i);
             float slotX = inputSlotX(i);
@@ -1064,30 +1090,8 @@ public class BuildingUI extends UI {
         }
     }
 
-    private void drawFuel(float x, float top) {
+    private void drawFuel() {
         if (building.block.fuelConsumption <= 0f) return;
-
-        UiStyle.drawText(
-                batch,
-                Fonts.ui,
-                "ТОПЛИВО",
-                x,
-                top - FUEL_LABEL_MARGIN,
-                UiStyle.TEXT,
-                true
-        );
-
-        if (building.currentFuel != null) {
-            UiStyle.drawText(
-                    batch,
-                    Fonts.small,
-                    "Энергия: " + (int) building.fuelEnergy,
-                    x + 95f,
-                    top - FUEL_LABEL_MARGIN,
-                    UiStyle.ACCENT_TEXT,
-                    true
-            );
-        }
 
         for (int i = 0; i < fuelDisplayItems.size() && i < COLUMNS; i++) {
             Item item = fuelDisplayItems.get(i);
@@ -1178,17 +1182,7 @@ public class BuildingUI extends UI {
         }
     }
 
-    private void drawOutputs(float x, float top) {
-        UiStyle.drawText(
-                batch,
-                Fonts.ui,
-                "ВЫХОД",
-                x,
-                top - OUTPUT_LABEL_MARGIN,
-                UiStyle.TEXT,
-                true
-        );
-
+    private void drawOutputs() {
         for (int i = 0; i < outputGrid.size(); i++) {
             Item item = outputGrid.get(i);
             float slotX = outputSlotX(i);
@@ -1201,7 +1195,7 @@ public class BuildingUI extends UI {
             );
 
             if (item != null) {
-                int amount = building.outputInventory.get(item);
+                int amount = outputGrid.getAmount(i);
                 UiStyle.drawItem(
                         batch,
                         item,
@@ -1257,6 +1251,46 @@ public class BuildingUI extends UI {
         }
 
         return 0f;
+    }
+
+    private float getFuelProgress() {
+        if (building.currentFuel == null
+                || building.currentFuel.fuelEnergy <= 0f) {
+            return 0f;
+        }
+
+        return Math.max(
+                0f,
+                Math.min(1f, building.fuelEnergy / building.currentFuel.fuelEnergy)
+        );
+    }
+
+    private float flowTop() {
+        return panelTop() - FLOW_TOP_MARGIN;
+    }
+
+    private float previewX() {
+        return rightPanelX() + PANEL_SIDE_MARGIN;
+    }
+
+    private float previewY() {
+        return flowTop() - PREVIEW_SIZE;
+    }
+
+    private float barsX() {
+        return inputSlotX(0) + SLOT_SIZE + FLOW_GAP;
+    }
+
+    private float barsWidth() {
+        return outputSlotX(0) - FLOW_GAP - barsX();
+    }
+
+    private float progressBarY() {
+        return flowTop() - 38f;
+    }
+
+    private float fuelBarY() {
+        return flowTop() - 80f;
     }
 
     private boolean isMouseOverInventoryPanel() {
@@ -1337,55 +1371,50 @@ public class BuildingUI extends UI {
     }
 
     private float recipeSlotX(int index) {
-        return rightPanelX()
-                + PANEL_SIDE_MARGIN
-                + (index % COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+        return barsX()
+                + (index % RECIPE_COLUMNS) * (SLOT_SIZE + SLOT_GAP);
     }
 
     private float recipeSlotY(int index) {
-        return panelTop()
-                - RECIPE_TOP_MARGIN
+        return flowTop()
+                - RECIPE_TOP_DEPTH
                 - SLOT_SIZE
-                - (index / COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+                - (index / RECIPE_COLUMNS) * (SLOT_SIZE + SLOT_GAP);
     }
 
     private float inputSlotX(int index) {
-        return rightPanelX()
-                + PANEL_SIDE_MARGIN
-                + (index % COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+        return previewX() + PREVIEW_SIZE + PREVIEW_GAP;
     }
 
     private float inputSlotY(int index) {
-        return panelTop()
-                - INPUT_TOP_MARGIN
+        return flowTop()
                 - SLOT_SIZE
-                - (index / COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+                - index * (SLOT_SIZE + SLOT_GAP);
     }
 
     private float fuelSlotX(int index) {
-        return rightPanelX()
-                + PANEL_SIDE_MARGIN
-                + (index % COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+        return previewX()
+                + (index % FUEL_COLUMNS) * (SLOT_SIZE + SLOT_GAP);
     }
 
     private float fuelSlotY(int index) {
-        return panelTop()
-                - FUEL_TOP_MARGIN
+        return flowTop()
+                - FUEL_TOP_DEPTH
                 - SLOT_SIZE
-                - (index / COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+                - (index / FUEL_COLUMNS) * (SLOT_SIZE + SLOT_GAP);
     }
 
     private float outputSlotX(int index) {
         return rightPanelX()
-                + PANEL_SIDE_MARGIN
-                + (index % COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+                + PANEL_WIDTH
+                - PANEL_SIDE_MARGIN
+                - SLOT_SIZE;
     }
 
     private float outputSlotY(int index) {
-        return panelTop()
-                - OUTPUT_TOP_MARGIN
+        return flowTop()
                 - SLOT_SIZE
-                - (index / COLUMNS) * (SLOT_SIZE + SLOT_GAP);
+                - index * (SLOT_SIZE + SLOT_GAP);
     }
 
     private void close() {

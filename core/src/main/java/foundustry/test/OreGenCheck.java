@@ -69,8 +69,6 @@ public class OreGenCheck {
         Chunk cUp = g1.generateChunk(0, 1);
         Chunk cOther = g2.generateChunk(0, 0);
 
-        // 1. Детерминизм
-
         boolean deterministic = true;
 
         for (int x = 0; x < 32 && deterministic; x++) {
@@ -84,8 +82,6 @@ public class OreGenCheck {
 
         check(deterministic, "одинаковый seed даёт одинаковую генерацию");
 
-        // 2. Разные seed
-
         boolean different = false;
 
         for (int x = 0; x < 32 && !different; x++) {
@@ -98,8 +94,6 @@ public class OreGenCheck {
         }
 
         check(different, "разные seed дают разную генерацию");
-
-        // 3. Границы чанков
 
         int boundaryContinuesX = 0;
         int boundaryContinuesY = 0;
@@ -127,8 +121,6 @@ public class OreGenCheck {
         Log.info("Продолжения руды по X: " + boundaryContinuesX + "/32");
 
         Log.info("Продолжения руды по Y: " + boundaryContinuesY + "/32");
-
-        // 4. Проверка типов руды и поверхности
 
         boolean noWaterOre = true;
 
@@ -182,8 +174,6 @@ public class OreGenCheck {
 
         check(noWaterOre, "руда не размещается на воде и nothing");
 
-        // 5. Проверка размеров залежей
-
         boolean[][] visited = new boolean[32][32];
 
         int maxBlob = 0;
@@ -213,8 +203,6 @@ public class OreGenCheck {
 
         check(maxBlob > 5, "есть крупная залежь больше 5 клеток");
 
-        // 6. Диапазон запасов
-
         int minAmount = Integer.MAX_VALUE;
         int maxAmount = 0;
 
@@ -235,8 +223,6 @@ public class OreGenCheck {
         } else {
             Log.warn("В чанке нет месторождений");
         }
-
-        // Итог
 
         Log.info("--------------------------------");
 

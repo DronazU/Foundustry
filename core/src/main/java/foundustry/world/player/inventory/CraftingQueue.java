@@ -1,8 +1,10 @@
 package foundustry.world.player.inventory;
 
 import com.badlogic.gdx.utils.Array;
+import foundustry.core.audio.Sounds;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
+import foundustry.world.player.Player;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,13 +35,15 @@ public class CraftingQueue {
         for (Map.Entry<Item, Integer> entry : requirements.entrySet()) {
             int required = entry.getValue() * amount;
 
-            if (inventory.get(entry.getKey()) < required) {
+            if (!Player.CheatMode && inventory.get(entry.getKey()) < required) {
                 return false;
             }
         }
 
-        for (Map.Entry<Item, Integer> entry : requirements.entrySet()) {
-            inventory.remove(entry.getKey(), entry.getValue() * amount);
+        if (!Player.CheatMode) {
+            for (Map.Entry<Item, Integer> entry : requirements.entrySet()) {
+                inventory.remove(entry.getKey(), entry.getValue() * amount);
+            }
         }
 
         for (CraftingEntry entry : entries) {
@@ -65,6 +69,7 @@ public class CraftingQueue {
         }
 
         float time = delta;
+        boolean crafted = false;
 
         while (entries.size > 0) {
             CraftingEntry current = entries.first();
@@ -77,6 +82,7 @@ public class CraftingQueue {
             time -= remainingTime;
 
             inventory.add(current.item, current.item.craftAmount);
+            crafted = true;
             current.amount--;
 
             if (current.amount > 0) {
@@ -92,6 +98,10 @@ public class CraftingQueue {
                 }
             }
         }
+
+        if (crafted) {
+            Sounds.craftingFinished.play();
+        }
     }
 
     public Array<CraftingEntry> getEntries() {
@@ -104,5 +114,20 @@ public class CraftingQueue {
 
     public boolean isEmpty() {
         return entries.size == 0;
+    }
+
+    public void clear() {
+        entries.clear();
+        remainingTime = 0f;
+    }
+
+    public void restoreEntry(Item item, int amount) {
+        if (item == null || amount <= 0) return;
+
+        entries.add(new CraftingEntry(item, amount));
+    }
+
+    public void setRemainingTime(float remainingTime) {
+        this.remainingTime = Math.max(0f, remainingTime);
     }
 }

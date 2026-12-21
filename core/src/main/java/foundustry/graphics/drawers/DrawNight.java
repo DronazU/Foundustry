@@ -38,16 +38,6 @@ public class DrawNight {
 
     private World world;
 
-    /**
-     * Draws the night overlay with a lit area around the player:
-     * a dim ambient circle and a flashlight cone of +-60 degrees
-     * in the facing direction.
-     *
-     * @param facingX X component of the player's facing direction
-     * @param facingY Y component of the player's facing direction
-     * @param flashlightHalfAngle flashlight half-angle in degrees
-     * @param flashlightRange flashlight reach in world units
-     */
     public void render(
             float darkness,
             float playerX,

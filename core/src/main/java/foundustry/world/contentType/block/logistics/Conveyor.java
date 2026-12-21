@@ -18,13 +18,8 @@ public class Conveyor extends LogisticBlock {
     private Animation<TextureRegion> cornerAnimation;
     private float animationTime;
 
-    /** Belt surface speed in tiles per second. */
     public float speed;
 
-    /**
-     * Legacy corner conveyors fall back to a corner sprite when no neighbour
-     * feeds them, so old saves keep their original appearance.
-     */
     public boolean defaultCorner = false;
 
     public Conveyor(String name) {
@@ -64,9 +59,6 @@ public class Conveyor extends LogisticBlock {
             return null;
         }
 
-        // One animation cycle scrolls the belt by exactly one tile. Items
-        // travel one tile per (1 / speed) seconds, so cycle time is locked to
-        // the same speed and the belt can never slip against the items.
         return new Animation<>(
                 1f / (speed * frames.size),
                 frames,
@@ -96,11 +88,6 @@ public class Conveyor extends LogisticBlock {
         return active.getKeyFrame(animationTime);
     }
 
-    /**
-     * Returns the side items enter from, or -1 when the belt is drawn straight.
-     * Only one perpendicular input produces a corner; opposite input or several
-     * side inputs use the straight sprite (T/cross fallback).
-     */
     public int getCornerInput(Building building, World world) {
         if (!usesCornerSprites()) {
             return -1;

@@ -8,10 +8,6 @@ import foundustry.types.Block;
 import foundustry.types.Category;
 import foundustry.world.Building;
 
-/**
- * Always-on glass lantern. It is always lit and illuminates the area around
- * itself, without requiring fuel.
- */
 public class Lantern extends Block {
 
     public float lightRadius = 14f * Vars.tileSize;

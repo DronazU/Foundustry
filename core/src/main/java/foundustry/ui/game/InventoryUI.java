@@ -54,7 +54,7 @@ public class InventoryUI extends UI {
         if (hovered < 0) return;
 
         Item slotItem = grid.get(hovered);
-        int slotAmount = slotItem == null ? 0 : inventory.get(slotItem);
+        int slotAmount = slotItem == null ? 0 : grid.getAmount(hovered);
 
         int actions = SlotInteractions.storageHoverActions(
                 cursor,
@@ -121,7 +121,7 @@ public class InventoryUI extends UI {
 
         for (int i = 0; i < grid.size(); i++) {
             Item item = grid.get(i);
-            int amount = item == null ? 0 : inventory.get(item);
+            int amount = item == null ? 0 : grid.getAmount(i);
             boolean hovered = i == hoveredSlot;
             boolean hasCursor = cursor.hasItems();
 
@@ -167,7 +167,7 @@ public class InventoryUI extends UI {
             Item item = grid.get(i);
 
             if (item != null) {
-                int amount = inventory.get(item);
+                int amount = grid.getAmount(i);
                 float iconSize = SLOT_SIZE - 12f;
 
                 UiStyle.drawItem(
@@ -183,7 +183,7 @@ public class InventoryUI extends UI {
                 if (i == hoveredSlot
                         && cursor.hasItems()
                         && cursor.getItem() != item) {
-                    // Faint replacement preview for a swap.
+
                     UiStyle.drawItem(
                             batch,
                             cursor.getItem(),
@@ -196,7 +196,7 @@ public class InventoryUI extends UI {
             } else if (i == hoveredSlot
                     && cursor.hasItems()
                     && hoveredItem == null) {
-                // Subtle ghost preview for a valid empty slot.
+
                 float iconSize = SLOT_SIZE - 12f;
                 UiStyle.drawItem(
                         batch,

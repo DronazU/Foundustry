@@ -7,12 +7,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import foundustry.graphics.Fonts;
 import foundustry.types.item.Item;
+import foundustry.ui.uiItems.Button;
 
 import java.util.List;
 
-/**
- * Shared industrial visual language for all in-game panels and slots.
- */
 public final class UiStyle {
 
     public static final Color PANEL_SHADOW = new Color(0f, 0f, 0f, 0.45f);
@@ -58,11 +56,10 @@ public final class UiStyle {
             float width,
             float height
     ) {
-        // Drop shadow
+
         shape.setColor(PANEL_SHADOW);
         shape.rect(x + 5f, y - 5f, width, height);
 
-        // Outer and inner frames
         shape.setColor(PANEL_BORDER);
         shape.rect(x - 2f, y - 2f, width + 4f, height + 4f);
 
@@ -72,7 +69,6 @@ public final class UiStyle {
         shape.setColor(PANEL_BG);
         shape.rect(x, y, width, height);
 
-        // Industrial header strip and rivets
         shape.setColor(PANEL_HEADER);
         shape.rect(x, y + height - 8f, width, 8f);
 
@@ -124,7 +120,6 @@ public final class UiStyle {
         shape.setColor(fill);
         shape.rect(x + 5f, y + 5f, size - 10f, size - 10f);
 
-        // Top highlight and bottom shadow create an inset, beveled look.
         shape.setColor(SLOT_BEVEL_LIGHT);
         shape.rect(x + 5f, y + size - 7f, size - 10f, 2f);
         shape.setColor(SLOT_BEVEL_DARK);
@@ -206,9 +201,6 @@ public final class UiStyle {
         batch.setColor(r, g, b, a);
     }
 
-    /**
-     * Draws a legible count badge in the bottom-right corner of a slot.
-     */
     public static void drawCount(
             SpriteBatch batch,
             int amount,
@@ -226,14 +218,16 @@ public final class UiStyle {
 
         float padding = large ? 4f : 3f;
         float textX = slotX + slotSize - padding - LAYOUT.width;
-        float baseline = slotY + padding + font.getCapHeight();
+        float textY = slotY + padding
+                + font.getAscent()
+                + font.getCapHeight();
 
         font.setColor(0f, 0f, 0f, 0.92f);
-        font.draw(batch, text, textX + 1.2f, baseline - 1.2f);
-        font.draw(batch, text, textX - 1f, baseline + 0.8f);
-        font.draw(batch, text, textX + 1f, baseline + 0.8f);
+        font.draw(batch, text, textX + 1.2f, textY - 1.2f);
+        font.draw(batch, text, textX - 1f, textY + 0.8f);
+        font.draw(batch, text, textX + 1f, textY + 0.8f);
         font.setColor(COUNT_COLOR);
-        font.draw(batch, text, textX, baseline);
+        font.draw(batch, text, textX, textY);
 
         font.setColor(Color.WHITE);
     }
@@ -262,6 +256,63 @@ public final class UiStyle {
     public static float measure(BitmapFont font, String text) {
         LAYOUT.setText(font, text);
         return LAYOUT.width;
+    }
+
+    public static float centeredTextY(
+            BitmapFont font,
+            float centerY
+    ) {
+        return centerY + font.getAscent() + font.getCapHeight() / 2f;
+    }
+
+    public static void drawTextCentered(
+            SpriteBatch batch,
+            BitmapFont font,
+            String text,
+            float centerX,
+            float centerY,
+            Color color,
+            boolean shadow
+    ) {
+        if (text == null || text.isEmpty()) return;
+
+        float x = centerX - measure(font, text) / 2f;
+        float y = centeredTextY(font, centerY);
+        drawText(batch, font, text, x, y, color, shadow);
+    }
+
+    public static void styleButton(Button button, boolean primary) {
+        if (button == null) return;
+
+        button.setBorderThickness(2f);
+
+        if (primary) {
+            button.setDefaultStyle(
+                    new Color(PANEL_ACCENT),
+                    new Color(0.20f, 0.12f, 0.03f, 1f),
+                    new Color(1f, 0.70f, 0.26f, 1f),
+                    new Color(1f, 0.86f, 0.55f, 1f),
+                    new Color(0.08f, 0.07f, 0.05f, 1f)
+            );
+            button.setDisabledStyle(
+                    new Color(SLOT_BG_DARK),
+                    new Color(SLOT_BORDER),
+                    new Color(TEXT_MUTED)
+            );
+        } else {
+            button.setDefaultStyle(
+                    new Color(SLOT_BG),
+                    new Color(SLOT_BORDER),
+                    new Color(SLOT_BG_HOVER),
+                    new Color(SELECTED_BORDER),
+                    new Color(TEXT)
+            );
+            button.setDisabledStyle(
+                    new Color(SLOT_BG_DARK),
+                    new Color(SLOT_BORDER),
+                    new Color(TEXT_MUTED)
+            );
+        }
     }
 
     public static void wrapText(

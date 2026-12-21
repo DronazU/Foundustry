@@ -24,7 +24,6 @@ public class Vars {
     public static Array<Sound> sounds = new Array<foundustry.core.audio.Sound>();
     public static Array<Soundtrack> soundtracks = new Array<foundustry.core.audio.Soundtrack>();
 
-
     public static class Shadow {
         public static TextureRegion circleShadow = Atlas.find("circle-shadow");
         public static TextureRegion squareShadow = Atlas.find("square-shadow");

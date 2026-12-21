@@ -1,7 +1,9 @@
 package foundustry.core.game;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.graphics.Cursor;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import foundustry.core.Init;
@@ -15,8 +17,11 @@ import foundustry.graphics.Fonts;
 import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.ui.game.GameUI;
+import foundustry.ui.game.Hotbar;
 import foundustry.ui.game.MainMenu;
+import foundustry.ui.game.MenuSimulation;
 import foundustry.ui.game.NewWorldMenu;
+import foundustry.ui.game.PauseMenu;
 import foundustry.ui.game.SettingsMenu;
 import foundustry.world.Chunk;
 import foundustry.world.DayCycle;
@@ -27,6 +32,9 @@ import foundustry.world.contentRegister.Items;
 import foundustry.world.contentRegister.Recipes;
 import foundustry.world.contentRegister.UnitTypes;
 import foundustry.world.player.Player;
+import foundustry.world.player.inventory.CraftingEntry;
+
+import java.util.Map;
 
 public class Game {
     private final Player player;
@@ -36,6 +44,7 @@ public class Game {
     private final MainMenu mainMenu;
     private final SettingsMenu settingsMenu;
     private final GameUI gameUI;
+    private final PauseMenu pauseMenu;
     private final DayCycle dayCycle = new DayCycle();
 
     private SaveManager.WorldData savedWorldData;
@@ -44,8 +53,11 @@ public class Game {
     private final Settings settings;
 
     private final NewWorldMenu newWorldMenu;
+    private final MenuSimulation menuSimulation = new MenuSimulation();
 
     private boolean wasPlaying;
+    private boolean cursorHidden;
+    private boolean cursorCurrentlyHidden;
 
     public Game() {
         Fonts.load();
@@ -71,7 +83,9 @@ public class Game {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                gameUI.scrollHotbar(amountY);
+                if (gameState.isPlaying()) {
+                    gameUI.scrollHotbar(amountY);
+                }
                 return true;
             }
         });
@@ -82,12 +96,21 @@ public class Game {
         mainMenu = new MainMenu(gameState, savedWorldData != null);
         settingsMenu = new SettingsMenu(gameState, settings);
         newWorldMenu = new NewWorldMenu(gameState);
+        pauseMenu = new PauseMenu(gameState, this::saveGame, this::exitToMainMenu);
     }
 
     public void update() {
         Time.update();
 
         updateAudio();
+        updateCursorVisibility();
+
+        boolean menuSimulationActive = gameState.isMenu()
+                || gameState.isNewWorldSettings()
+                || (gameState.isSettings()
+                && !gameState.isSettingsFromPause());
+        menuSimulation.setActive(menuSimulationActive);
+        menuSimulation.update();
 
         boolean playing = gameState.isPlaying();
 
@@ -97,11 +120,8 @@ public class Game {
 
         wasPlaying = playing;
 
-        if (gameState.isPaused()) {
-            return;
-        }
-
         if (gameState.isMenu()) {
+            mainMenu.setHasSave(savedWorldData != null);
             mainMenu.update();
 
             if (gameState.consumeNewWorldRequest()) {
@@ -109,7 +129,7 @@ public class Game {
             } else if (gameState.consumeContinueGameRequest()) {
                 continueGame();
             } else if (gameState.consumeSettingsRequest()) {
-                gameState.setState(GameState.State.SETTINGS);
+                gameState.openSettings();
             }
 
             return;
@@ -130,6 +150,24 @@ public class Game {
             return;
         }
 
+        if (gameState.isPaused()) {
+            pauseMenu.update();
+            return;
+        }
+
+        if (Gdx.input.isKeyJustPressed(
+                settings.getKey(Settings.Action.TOGGLE_CURSOR)
+        )) {
+            cursorHidden = !cursorHidden;
+            updateCursorVisibility();
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)
+                && !gameUI.isInventoryOpen()) {
+            openPauseMenu();
+            return;
+        }
+
         dayCycle.update(Time.delta);
 
         for (Block block : Vars.blocks) {
@@ -139,32 +177,59 @@ public class Game {
         gameUI.update();
         player.update();
 
-        world.update(player.unit.x, player.unit.y);
+        world.update(player.unit.x, player.unit.y, player);
 
         Init.particleSystem.update(Time.delta);
 
         if (Gdx.input.isKeyJustPressed(settings.getKey(Settings.Action.SAVE_GAME))) {
             saveGame();
         }
+
+        updateCursorVisibility();
+    }
+
+    private void updateCursorVisibility() {
+        boolean shouldHide = cursorHidden
+                && gameState.isPlaying()
+                && !gameUI.isInventoryOpen()
+                && !gameUI.isBuildingOpen();
+
+        if (shouldHide == cursorCurrentlyHidden) return;
+
+        cursorCurrentlyHidden = shouldHide;
+        Gdx.graphics.setSystemCursor(
+                shouldHide
+                        ? Cursor.SystemCursor.None
+                        : Cursor.SystemCursor.Arrow
+        );
     }
 
     public void render() {
         ScreenUtils.clear(0, 0, 0, 1f);
 
         if (gameState.isMenu()) {
+            menuSimulation.render();
             mainMenu.render();
             return;
         }
 
         if (gameState.isNewWorldSettings()) {
+            menuSimulation.render();
             newWorldMenu.render();
             return;
         }
 
         if (gameState.isSettings()) {
+            menuSimulation.render();
             settingsMenu.render();
             return;
         }
+
+        if (world == null) {
+            return;
+        }
+
+        boolean paused = gameState.isPaused();
 
         Init.camera.update();
 
@@ -172,21 +237,23 @@ public class Game {
         Init.particleSystem.render(Init.camera);
         Init.drawUnit.render();
 
-        Block selectedBlock = player.getSelectedBlock();
+        if (!paused) {
+            Block selectedBlock = player.getSelectedBlock();
 
-        if (selectedBlock != null && !player.isDraggingConveyor()) {
-            int mouseTileX = player.getMouseTileX();
-            int mouseTileY = player.getMouseTileY();
+            if (selectedBlock != null && !player.isDraggingConveyor()) {
+                int mouseTileX = player.getMouseTileX();
+                int mouseTileY = player.getMouseTileY();
 
-            Init.drawBlock.renderPreview(
-                    world,
-                    selectedBlock,
-                    mouseTileX,
-                    mouseTileY,
-                    selectedBlock.canRotate ? player.getBlockRotation() : 0,
-                    selectedBlock.canFlip && player.getBlockFlipX(),
-                    player.isWithinBuildRange(mouseTileX, mouseTileY, selectedBlock)
-            );
+                Init.drawBlock.renderPreview(
+                        world,
+                        selectedBlock,
+                        mouseTileX,
+                        mouseTileY,
+                        selectedBlock.canRotate ? player.getBlockRotation() : 0,
+                        selectedBlock.canFlip && player.getBlockFlipX(),
+                        player.isWithinBuildRange(mouseTileX, mouseTileY, selectedBlock)
+                );
+            }
         }
 
         Init.dayNightRenderer.render(
@@ -200,35 +267,90 @@ public class Game {
                 world
         );
 
-        player.renderWorldOverlay();
+        world.renderProjectiles(Init.camera);
+        Init.drawHealth.render(world, player);
+
+        if (!paused) {
+            player.renderWorldOverlay();
+        }
+
         gameUI.render();
+
+        if (paused) {
+            pauseMenu.render();
+        }
     }
 
     public void dispose() {
+        showSystemCursor();
+
         if (world != null) {
             world.stopBuildingSounds();
+            saveGame();
+            world.dispose();
         }
 
-        saveGame();
         settings.save();
         saveManager.close();
 
+        menuSimulation.dispose();
         Audio.dispose();
 
         mainMenu.dispose();
         settingsMenu.dispose();
+        newWorldMenu.dispose();
+        pauseMenu.dispose();
         gameUI.dispose();
         player.dispose();
-        newWorldMenu.dispose();
 
         Init.particleSystem.dispose();
 
         Atlas.dispose();
         Init.drawBlock.dispose();
         Init.drawUnit.dispose();
+        Init.drawHealth.dispose();
         Fonts.dispose();
 
         Init.dayNightRenderer.dispose();
+    }
+
+    private void showSystemCursor() {
+        cursorHidden = false;
+
+        if (!cursorCurrentlyHidden) return;
+
+        cursorCurrentlyHidden = false;
+        Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
+    }
+
+    private void openPauseMenu() {
+        if (world == null) {
+            return;
+        }
+
+        gameState.setState(GameState.State.PAUSE);
+        updateCursorVisibility();
+        player.stopActivities();
+        gameUI.getCursor().clearHover();
+        world.stopBuildingSounds();
+        pauseMenu.resetStatus();
+    }
+
+    private void exitToMainMenu() {
+        if (world != null) {
+            saveGame();
+            world.stopBuildingSounds();
+            world.dispose();
+        }
+
+        player.stopActivities();
+        player.setWorld(null);
+        world = null;
+
+        gameUI.resetForWorldChange();
+        mainMenu.setHasSave(savedWorldData != null);
+        gameState.setState(GameState.State.MENU);
+        showSystemCursor();
     }
 
     private void createNewWorld(WorldGenerationSettings settings) {
@@ -239,7 +361,10 @@ public class Game {
 
         if (world != null) {
             world.stopBuildingSounds();
+            world.dispose();
         }
+
+        player.stopActivities();
 
         world = new World(
                 savedWorldData.seed,
@@ -249,12 +374,13 @@ public class Game {
         );
 
         player.setWorld(world);
-        setPlayerSpawn();
+        gameUI.resetForWorldChange();
 
         player.inventory.clear();
         giveStartingItems();
+        setPlayerSpawn();
 
-        world.update(player.unit.x, player.unit.y);
+        world.update(player.unit.x, player.unit.y, player);
 
         Init.camera.position.set(
                 player.unit.x,
@@ -262,12 +388,12 @@ public class Game {
                 0
         );
 
-        saveManager.savePosition(
-                player.unit.x,
-                player.unit.y
-        );
+        saveGame();
+        mainMenu.setHasSave(true);
 
+        cursorHidden = false;
         gameState.setState(GameState.State.GAME);
+        updateCursorVisibility();
     }
 
     private void continueGame() {
@@ -276,13 +402,17 @@ public class Game {
         }
 
         if (savedWorldData == null) {
+            mainMenu.setHasSave(false);
             gameState.setState(GameState.State.MENU);
             return;
         }
 
         if (world != null) {
             world.stopBuildingSounds();
+            world.dispose();
         }
+
+        player.stopActivities();
 
         world = new World(
                 savedWorldData.seed,
@@ -293,14 +423,8 @@ public class Game {
 
         player.setWorld(world);
 
-        float[] position = saveManager.loadPosition();
-
-        if (position != null) {
-            player.unit.x = position[0];
-            player.unit.y = position[1];
-        } else {
-            setPlayerSpawn();
-        }
+        SaveManager.PlayerData playerData = saveManager.loadPlayer(savedWorldData.id);
+        restorePlayerState(playerData);
 
         Init.camera.position.set(
                 player.unit.x,
@@ -308,14 +432,75 @@ public class Game {
                 0
         );
 
-        world.update(player.unit.x, player.unit.y);
+        world.update(player.unit.x, player.unit.y, player);
 
+        mainMenu.setHasSave(true);
+        cursorHidden = false;
         gameState.setState(GameState.State.GAME);
+        updateCursorVisibility();
+    }
+
+    private void restorePlayerState(SaveManager.PlayerData data) {
+        gameUI.resetForWorldChange();
+        player.inventory.clear();
+        player.resetHealth();
+
+        if (data == null) {
+            setPlayerSpawn();
+            giveStartingItems();
+            return;
+        }
+
+        if (data.hasPosition) {
+            player.unit.x = data.x;
+            player.unit.y = data.y;
+            player.unit.velocityX = 0f;
+            player.unit.velocityY = 0f;
+            player.unit.rotation = 0f;
+            player.unit.drownProgress = 0f;
+        } else {
+            setPlayerSpawn();
+        }
+
+        if (data.hasInventory) {
+            for (Map.Entry<Item, Integer> entry : data.inventory.entrySet()) {
+                player.inventory.add(entry.getKey(), entry.getValue());
+            }
+        } else {
+            giveStartingItems();
+        }
+
+        if (data.hasHotbar) {
+            Hotbar hotbar = gameUI.getHotbar();
+            int slots = Math.min(Hotbar.SLOT_COUNT, data.hotbar.size());
+
+            for (int i = 0; i < slots; i++) {
+                hotbar.setItem(i, data.hotbar.get(i));
+            }
+
+            hotbar.setSelectedSlot(data.selectedHotbarSlot);
+        }
+
+        if (data.cursorItem != null && data.cursorAmount > 0) {
+            gameUI.getCursor().set(data.cursorItem, data.cursorAmount);
+        }
+
+        if (data.hasCraftingQueue) {
+            for (CraftingEntry entry : data.craftingQueue) {
+                if (entry == null) {
+                    continue;
+                }
+
+                gameUI.getCraftingQueue().restoreEntry(entry.item, entry.amount);
+            }
+
+            gameUI.getCraftingQueue().setRemainingTime(data.craftingRemainingTime);
+        }
     }
 
     private void giveStartingItems() {
         for (Item item : Vars.items) {
-            player.inventory.add(item, 500);
+            player.inventory.add(item, Math.max(1, item.stackSize));
         }
     }
 
@@ -327,17 +512,27 @@ public class Game {
         player.unit.velocityY = 0f;
         player.unit.rotation = 0f;
         player.unit.drownProgress = 0f;
+        player.resetHealth();
     }
 
-    private void saveGame() {
-        if (world == null) return;
+    private boolean saveGame() {
+        if (world == null) {
+            return false;
+        }
 
-        world.save();
-
-        saveManager.savePosition(
+        boolean worldSaved = world.save();
+        boolean playerSaved = saveManager.savePlayer(
+                world.getWorldId(),
                 player.unit.x,
-                player.unit.y
+                player.unit.y,
+                player.inventory,
+                gameUI.getHotbar(),
+                gameUI.getCursor().getItem(),
+                gameUI.getCursor().getAmount(),
+                gameUI.getCraftingQueue()
         );
+
+        return worldSaved && playerSaved;
     }
 
     private void updateAudio() {

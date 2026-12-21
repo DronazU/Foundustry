@@ -1,7 +1,6 @@
 package foundustry.graphics.particle;
 
 import com.badlogic.gdx.graphics.Color;
-import foundustry.core.Vars;
 
 public class Particle {
 
@@ -53,8 +52,6 @@ public class Particle {
         this.alphaVelocity = alphaVelocity;
 
         this.shape = shape;
-
-        Vars.particles.add(this);
     }
 
     public void update(float delta) {

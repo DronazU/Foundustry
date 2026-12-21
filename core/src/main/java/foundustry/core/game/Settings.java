@@ -18,6 +18,8 @@ public class Settings {
         ROTATE_BLOCK(Input.Keys.R),
         FLIP_BLOCK(Input.Keys.F),
         MINE_ORE(Input.Keys.C),
+        SHOOT(Input.Keys.SPACE),
+        TOGGLE_CURSOR(Input.Keys.F1),
         ZOOM_IN(Input.Keys.EQUALS),
         ZOOM_OUT(Input.Keys.MINUS),
         OPEN_INVENTORY(Input.Keys.E),

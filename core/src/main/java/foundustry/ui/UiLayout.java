@@ -2,9 +2,6 @@ package foundustry.ui;
 
 import com.badlogic.gdx.Gdx;
 
-/**
- * Shared layout math for centered grids of equally sized slots.
- */
 public final class UiLayout {
 
     private UiLayout() {

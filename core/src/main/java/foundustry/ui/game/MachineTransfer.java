@@ -6,9 +6,6 @@ import foundustry.types.recipe.Recipe;
 import foundustry.world.Building;
 import foundustry.world.player.inventory.Inventory;
 
-/**
- * Quick-transfer rules between the player inventory and machine inventories.
- */
 public final class MachineTransfer {
 
     private MachineTransfer() {
@@ -16,6 +13,10 @@ public final class MachineTransfer {
 
     public static boolean isFuel(Item item) {
         return item != null && item.flammability > 0f && item.fuelEnergy > 0;
+    }
+
+    private static boolean hasRoom(Inventory inventory, Item item) {
+        return inventory.get(item) < InventoryGrid.maxStack(item);
     }
 
     public static boolean isRecipeInput(Building building, Item item) {
@@ -34,8 +35,12 @@ public final class MachineTransfer {
     public static boolean canInsert(Building building, Item item) {
         if (building == null || item == null) return false;
 
-        return (building.block.fuelConsumption > 0f && isFuel(item))
-                || isRecipeInput(building, item);
+        if (building.block.fuelConsumption > 0f && isFuel(item)) {
+            return hasRoom(building.fuelInventory, item);
+        }
+
+        return isRecipeInput(building, item)
+                && hasRoom(building.inputInventory, item);
     }
 
     public static int insertFromPlayer(
@@ -47,6 +52,8 @@ public final class MachineTransfer {
         if (playerInventory == null || building == null || item == null) return 0;
 
         int available = Math.min(maxAmount, playerInventory.get(item));
+        int capacity = InventoryGrid.maxStack(item) - targetInventory(building, item).get(item);
+        available = Math.min(available, Math.max(0, capacity));
         if (available <= 0) return 0;
 
         if (building.block.fuelConsumption > 0f && isFuel(item)) {
@@ -64,6 +71,13 @@ public final class MachineTransfer {
         return 0;
     }
 
+    private static Inventory targetInventory(Building building, Item item) {
+        if (building.block.fuelConsumption > 0f && isFuel(item)) {
+            return building.fuelInventory;
+        }
+        return building.inputInventory;
+    }
+
     public static int insertCursor(
             CursorStack cursor,
             Building building,
@@ -75,6 +89,9 @@ public final class MachineTransfer {
         if (!canInsert(building, item)) return 0;
 
         int available = Math.min(maxAmount, cursor.getAmount());
+        Inventory target = targetInventory(building, item);
+        int capacity = InventoryGrid.maxStack(item) - target.get(item);
+        available = Math.min(available, Math.max(0, capacity));
         if (available <= 0) return 0;
 
         if (building.block.fuelConsumption > 0f && isFuel(item)) {

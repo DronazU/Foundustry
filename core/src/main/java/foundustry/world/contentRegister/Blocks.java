@@ -10,9 +10,11 @@ import foundustry.types.Category;
 import foundustry.types.item.Item;
 import foundustry.types.recipe.ProductionType;
 import foundustry.world.contentType.block.environment.Floor;
+import foundustry.world.contentType.block.environment.Hive;
 import foundustry.world.contentType.NothingBlock;
 import foundustry.world.contentType.block.environment.Ore;
 import foundustry.world.contentType.block.logistics.Conveyor;
+import foundustry.world.contentType.block.logistics.ItemDestroyer;
 import foundustry.world.contentType.block.logistics.Router;
 import foundustry.world.contentType.block.logistics.Unloader;
 import foundustry.world.contentType.block.power.Lantern;
@@ -22,15 +24,16 @@ import foundustry.world.contentType.block.production.GenericCrafter;
 public class Blocks {
     public static Block
 
-    /** environment */
     sandFloor, grass, stone, dirt, nothing, water, deepWater, sandWater, oreCoal, oreIron,
     oreCopper, oreStone,
 
-    /** logistic */
     conveyor, unloader, router,
 
-    /** production */
-    stoneFurnace, solidFuelDrill, tier1_assembler, lantern
+    itemDestroyer,
+
+    stoneFurnace, solidFuelDrill, tier1_assembler, lantern,
+
+    spawner
     ;
 
     public static void load() {
@@ -92,6 +95,10 @@ public class Blocks {
         router = new Router("router") {{
             localizedName = "Маршрутизатор";
         }};
+
+        itemDestroyer = new ItemDestroyer("item-destroyer") {{
+            localizedName = "Уничтожитель предметов";
+        }};
         // Logistic endregion
 
         // Production region
@@ -126,6 +133,14 @@ public class Blocks {
             lightIntensity = 0.35f;
         }};
         // Power endregion
+
+        // Enemies region
+        spawner = new Hive("spawner") {{
+            localizedName = "Улей";
+            size = 4;
+            maxHealth = 500f;
+        }};
+        // Enemies endregion
 
         for (Block block : Vars.blocks) {
             block.load();

@@ -51,7 +51,6 @@ public class GameUI extends UI {
     public void update() {
         cursor.beginFrame();
 
-        // Q with a held stack always returns it safely to the player's inventory.
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q) && cursor.hasItems()) {
             cursor.returnAllToInventory();
             cursor.markQHandled();
@@ -150,6 +149,22 @@ public class GameUI extends UI {
 
     public CraftingQueue getCraftingQueue() {
         return craftingQueue;
+    }
+
+    public Hotbar getHotbar() {
+        return hotbar;
+    }
+
+    public void resetForWorldChange() {
+        inventoryUI.setVisible(false);
+        craftingUI.setVisible(false);
+        buildingUI.setVisible(false);
+        buildingUI.setBuilding(null);
+        hotbar.setVisible(true);
+
+        cursor.clear();
+        hotbar.reset();
+        craftingQueue.clear();
     }
 
     @Override

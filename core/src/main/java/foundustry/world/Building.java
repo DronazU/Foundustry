@@ -6,11 +6,13 @@ import foundustry.types.Block;
 import foundustry.types.item.Item;
 import foundustry.types.item.ItemStack;
 import foundustry.types.recipe.Recipe;
+import foundustry.world.contentType.block.logistics.ItemDestroyer;
 import foundustry.world.contentType.block.logistics.Router;
 import foundustry.world.contentType.block.logistics.Unloader;
 import foundustry.world.contentType.block.power.Lantern;
 import foundustry.world.contentType.block.production.Drill;
 import foundustry.world.contentType.block.production.GenericCrafter;
+import foundustry.world.player.Player;
 import foundustry.world.player.inventory.Inventory;
 
 import java.util.Map;
@@ -24,6 +26,7 @@ public class Building {
     public int rotation;
     public boolean flipX;
     public float animationTime;
+    public float health; /* Current health of the building */
 
     public final Inventory inputInventory = new Inventory();
     public final Inventory fuelInventory = new Inventory();
@@ -47,10 +50,30 @@ public class Building {
         this.tileY = tileY;
         this.rotation = rotation;
         this.flipX = flipX;
+        this.health = block.maxHealth;
     }
 
     public int getSize() {
         return block.size;
+    }
+
+    // Returns the maximum health defined by the building block.
+    public float getMaxHealth() {
+        return block.maxHealth;
+    }
+
+    public boolean isDamaged() {
+        return health < block.maxHealth;
+    }
+
+    public boolean isDestroyed() {
+        return health <= 0f;
+    }
+
+    // Reduces building health; destruction is handled by the caller after this check.
+    public void damage(float amount) {
+        if (amount <= 0f || health <= 0f) return;
+        health = Math.max(0f, health - amount);
     }
 
     public void addInput(Item item, int amount) {
@@ -136,7 +159,8 @@ public class Building {
 
         while (delta > 0f) {
             if (!isCrafting) {
-                if (!inputInventory.removeAll(currentRecipe.inputs)) {
+                if (!Player.CheatMode
+                        && !inputInventory.removeAll(currentRecipe.inputs)) {
                     updateLoopSound(false);
                     return;
                 }
@@ -177,7 +201,13 @@ public class Building {
         if (item == null || amount <= 0) return false;
         if (item.flammability <= 0f || item.fuelEnergy <= 0f) return false;
 
-        fuelInventory.add(item, amount);
+        int capacity = Math.max(
+                0,
+                Math.max(1, item.stackSize) - fuelInventory.get(item)
+        );
+        if (capacity <= 0) return false;
+
+        fuelInventory.add(item, Math.min(amount, capacity));
 
         return true;
     }
@@ -189,7 +219,8 @@ public class Building {
     public boolean loadFuel(Item item) {
         if (item == null || fuelEnergy > 0f) return false;
         if (item.flammability <= 0f || item.fuelEnergy <= 0f) return false;
-        if (!fuelInventory.remove(item, 1)) return false;
+        if (fuelInventory.get(item) <= 0) return false;
+        if (!Player.CheatMode && !fuelInventory.remove(item, 1)) return false;
 
         currentFuel = item;
         fuelEnergy = item.fuelEnergy;
@@ -259,6 +290,10 @@ public class Building {
             return router.acceptItem(this, item, fromX, fromY);
         }
 
+        if (block instanceof ItemDestroyer destroyer) {
+            return destroyer.acceptItem(this, item, fromX, fromY);
+        }
+
         return acceptConveyorItem(item);
     }
 
@@ -268,6 +303,9 @@ public class Building {
         if (block instanceof GenericCrafter && currentRecipe != null) {
             for (ItemStack stack : currentRecipe.inputs.getItems()) {
                 if (stack.item != item) continue;
+                if (inputInventory.get(item) >= Math.max(1, item.stackSize)) {
+                    return false;
+                }
 
                 inputInventory.add(item, 1);
                 return true;

@@ -14,10 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Draws the stack held on the mouse pointer and an item information tooltip
- * for the hovered slot. Rendered last, above every other UI panel.
- */
 public class CursorOverlay {
 
     private static final float CURSOR_SLOT_SIZE = 46f;
@@ -87,7 +83,6 @@ public class CursorOverlay {
         float cursorSlotX = mouseX + 7f;
         float cursorSlotY = mouseY - CURSOR_SLOT_SIZE - 7f;
 
-        // Tooltip layout
         float tooltipX = 0f;
         float tooltipY = 0f;
         float tooltipWidth = 0f;
@@ -246,7 +241,6 @@ public class CursorOverlay {
             tooltipY = Math.min(tooltipY, screenHeight - tooltipHeight - 6f);
         }
 
-        // Cursor stack background
         shape.begin(ShapeRenderer.ShapeType.Filled);
         if (hasCursor) {
             UiStyle.drawSlot(
@@ -483,6 +477,7 @@ public class CursorOverlay {
                 : item.category;
 
         rows.add(new PropertyRow("Категория", category.localizedName));
+        rows.add(new PropertyRow("Стак", String.valueOf(InventoryGrid.maxStack(item))));
 
         if (item.fuelEnergy > 0) {
             rows.add(new PropertyRow("Топливо", item.fuelEnergy + " ед."));

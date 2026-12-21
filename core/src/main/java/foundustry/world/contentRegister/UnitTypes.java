@@ -7,7 +7,7 @@ import foundustry.world.contentType.unit.ConstructionDrone;
 
 public class UnitTypes {
     public static UnitType
-            /** player */
+
             constructionDrone
             ;
 

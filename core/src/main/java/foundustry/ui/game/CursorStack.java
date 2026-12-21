@@ -3,10 +3,6 @@ package foundustry.ui.game;
 import foundustry.types.item.Item;
 import foundustry.world.player.inventory.Inventory;
 
-/**
- * The stack currently attached to the mouse pointer, plus transient per-frame
- * UI state such as the hovered slot and contextual tooltip data.
- */
 public class CursorStack {
 
     public static final int ACTION_LMB = 1;
@@ -82,15 +78,16 @@ public class CursorStack {
         }
 
         this.item = item;
-        this.amount = amount;
-        this.transferAmount = Math.max(1, Math.min(transferAmount, amount));
+        this.amount = Math.min(amount, InventoryGrid.maxStack(item));
+        this.transferAmount = Math.max(1, Math.min(transferAmount, this.amount));
     }
 
     public void add(Item item, int amount) {
         if (item == null || amount <= 0) return;
 
         if (this.item == item) {
-            this.amount += amount;
+            int maxStack = InventoryGrid.maxStack(item);
+            this.amount = Math.min(maxStack, this.amount + amount);
             transferAmount = Math.max(1, Math.min(transferAmount, this.amount));
         } else if (isEmpty()) {
             set(item, amount);
@@ -142,11 +139,6 @@ public class CursorStack {
         return returned;
     }
 
-    /**
-     * Pipettes the hovered item type into the active hotbar slot (reusing an
-     * existing hotbar slot when the item is already assigned). The inventory
-     * stack stays untouched so the pipetted block can be placed immediately.
-     */
     public boolean pipette(Item target) {
         if (target == null || !isEmpty()) return false;
         if (hotbar == null || inventory.get(target) <= 0) return false;

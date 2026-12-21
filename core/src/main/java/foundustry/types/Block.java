@@ -16,6 +16,7 @@ public class Block {
     public Category category = null;
     public boolean hasShadow = true;
     public boolean canFlip = false;
+    public float maxHealth = 100f; /* Base health for buildings of this block */
     public float moveSpeedMultiplier = 1f;
     public float fuelConsumption = 0f;
     public ItemStackList consumes = new ItemStackList();

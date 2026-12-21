@@ -10,12 +10,14 @@ import foundustry.types.item.Item;
 
 public class Items {
     public static Item
-            /** environment */
+
             unrefinedCopper, unrefinedIron, stone, coal,
             /** materials region */
             copperIngot, ironIngot, copperPlate, ironPlate, stoneBrick, glass, sand,
-            /** items */
-            conveyor, unloader, router, stoneFurnace, solidFuelDrill, tier1_assembler, lantern
+
+            conveyor, unloader, router, stoneFurnace, solidFuelDrill, tier1_assembler, lantern,
+
+            itemDestroyer
                     ;
 
     public static void load() {
@@ -172,9 +174,22 @@ public class Items {
             craftAmount = 1;
             category = Category.POWER;
         }};
+
+        itemDestroyer = new Item("item-destroyer") {{
+            localizedName = "Уничтожитель предметов";
+            description = "Временный тестовый блок. Уничтожает предметы, поступающие в него.";
+            category = Category.LOGISTICS;
+            requirements.with(copperPlate, 1);
+            craftTime = 1.2f;
+            craftAmount = 1;
+        }};
         // items endregion
 
         for (Item item : Vars.items) {
+            if (item == itemDestroyer) {
+                continue;
+            }
+
             item.region = Atlas.find(item.name);
         }
 
@@ -189,6 +204,9 @@ public class Items {
         solidFuelDrill.placeableBlock = Blocks.solidFuelDrill;
         tier1_assembler.placeableBlock = Blocks.tier1_assembler;
         lantern.placeableBlock = Blocks.lantern;
+        itemDestroyer.placeableBlock = Blocks.itemDestroyer;
+
+        itemDestroyer.region = Blocks.itemDestroyer.getRegion();
 
         conveyor.localizedName = Blocks.conveyor.localizedName;
         unloader.localizedName = Blocks.unloader.localizedName;

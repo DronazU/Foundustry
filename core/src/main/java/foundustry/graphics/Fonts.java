@@ -38,9 +38,6 @@ public class Fonts {
         generator.dispose();
     }
 
-    /**
-     * Resolved on demand, so labels created before {@link #load()} still work.
-     */
     public static BitmapFont font(Style style) {
         return switch (style) {
             case TITLE -> title;

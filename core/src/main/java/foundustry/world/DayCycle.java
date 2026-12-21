@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.MathUtils;
 
 public class DayCycle {
 
-    public static final float CYCLE_DURATION = 60f;
+    public static final float CYCLE_DURATION = 600f;
 
     private static final float MAX_DARKNESS = 0.75f;
 

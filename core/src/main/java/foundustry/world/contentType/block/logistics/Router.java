@@ -6,11 +6,6 @@ import foundustry.world.Building;
 import foundustry.world.Tile;
 import foundustry.world.World;
 
-/**
- * Logistics router. Accepts items from any side and distributes them
- * round-robin to adjacent conveyors, routers or machines that can accept
- * the item.
- */
 public class Router extends LogisticBlock {
 
     private static final int[] DIRECTION_X = {1, 0, -1, 0};
@@ -141,18 +136,18 @@ public class Router extends LogisticBlock {
         return 3;
     }
 
-    private static final class BufferedItem {
-        final Item item;
-        final int sourceSide;
+    public static final class BufferedItem {
+        public final Item item;
+        public final int sourceSide;
 
-        BufferedItem(Item item, int sourceSide) {
+        public BufferedItem(Item item, int sourceSide) {
             this.item = item;
             this.sourceSide = sourceSide;
         }
     }
 
-    private static final class RouterState {
-        final Array<BufferedItem> items = new Array<>();
-        int nextSide = 0;
+    public static final class RouterState {
+        public final Array<BufferedItem> items = new Array<>();
+        public int nextSide = 0;
     }
 }

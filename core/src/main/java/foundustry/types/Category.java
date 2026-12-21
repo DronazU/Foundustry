@@ -6,7 +6,7 @@ public enum Category {
     POWER("Энергетика"),
     SCIENCE("Наука"),
     DEFENCE("Защита"),
-    OTHER("Другое");
+    OTHER("Материалы");
 
     public final String localizedName;
 

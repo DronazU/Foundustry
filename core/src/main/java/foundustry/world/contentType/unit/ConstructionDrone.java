@@ -5,18 +5,12 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import foundustry.core.Vars;
 import foundustry.math.Mathf;
 
-/**
- * Construction drone with inertia response to movement.
- * All visual offsets/scales are applied only while drawing and never touch
- * the unit's real world position or hitbox.
- */
 public class ConstructionDrone extends GroundUnit {
-    // Shadow (offsets in tiles, down-right is +X / -Y)
+
     private static final float SHADOW_OFFSET_X = 0.08f;
     private static final float SHADOW_OFFSET_Y = -0.08f;
     private static final float SHADOW_ALPHA = 0.28f;
 
-    // Movement inertia (sprite response to velocity)
     private static final float INERTIA_OFFSET_TILES = 0.09f;
     private static final float INERTIA_STRETCH = 0.06f;
     private static final float INERTIA_SQUASH = 0.04f;
@@ -92,7 +86,7 @@ public class ConstructionDrone extends GroundUnit {
             float inertiaY,
             float tilt
     ) {
-        // Inertia: stretch forward, squash sideways and tilt into horizontal movement.
+
         float scaleX = drawSize * (1f - moveFactor * INERTIA_SQUASH);
         float scaleY = drawSize * (1f + moveFactor * INERTIA_STRETCH);
 

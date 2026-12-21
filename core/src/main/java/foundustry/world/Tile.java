@@ -28,6 +28,8 @@ public class Tile {
 
     public Ore ore;
 
+    public Chunk chunk;
+
     public final Array<ConveyorItem> conveyorItems = new Array<>();
 
     public Tile(float x, float y, Block floor) {
@@ -49,9 +51,12 @@ public class Tile {
                 && MathUtils.floor(y / Vars.tileSize) == build.tileY;
     }
 
-    /**
-     * Inserts an item as if it arrived from behind the belt.
-     */
+    public void markDirty() {
+        if (chunk != null) {
+            chunk.dirty = true;
+        }
+    }
+
     public boolean addConveyorItem(Item item) {
         if (build == null || !(build.block instanceof Conveyor)) {
             return false;
@@ -64,13 +69,6 @@ public class Tile {
         );
     }
 
-    /**
-     * Inserts an item travelling in the given direction.
-     *
-     * <p>Items entering from behind start at position 0, items entering from a
-     * side start halfway along the belt. The output side is never a valid entry
-     * side.</p>
-     */
     public boolean addConveyorItem(Item item, int travelX, int travelY) {
         if (build == null || !(build.block instanceof Conveyor) || item == null) {
             return false;
@@ -99,14 +97,11 @@ public class Tile {
         }
 
         conveyorItems.add(new ConveyorItem(item, position));
+        markDirty();
 
         return true;
     }
 
-    /**
-     * First conveyor phase: advance items along their own tile without ever
-     * moving them backwards or closer than the minimum gap.
-     */
     public void moveConveyorItems(float delta) {
         if (!isBuildingAnchor() || !(build.block instanceof Conveyor conveyor)) {
             return;
@@ -133,12 +128,10 @@ public class Tile {
 
             item.position = Math.min(item.position + move, limit);
         }
+
+        markDirty();
     }
 
-    /**
-     * Second conveyor phase: hand the leading item over only after every belt
-     * has moved, which keeps handoffs independent of chunk iteration order.
-     */
     public void transferConveyorItems(World world) {
         if (!isBuildingAnchor() || !(build.block instanceof Conveyor)) {
             return;
@@ -174,6 +167,7 @@ public class Tile {
                 && acceptsFrom(target, outputX, outputY)) {
             if (nextTile.addConveyorItem(front.item, outputX, outputY)) {
                 conveyorItems.removeIndex(0);
+                markDirty();
             }
 
             return;
@@ -187,6 +181,8 @@ public class Tile {
                         outputY
                 )) {
             conveyorItems.removeIndex(0);
+            markDirty();
+            nextTile.markDirty();
         }
     }
 
@@ -198,7 +194,6 @@ public class Tile {
         int outputX = Conveyor.directionX(target.rotation);
         int outputY = Conveyor.directionY(target.rotation);
 
-        // The item enters through the side opposite its travel direction.
         return -travelX != outputX || -travelY != outputY;
     }
 
@@ -325,8 +320,6 @@ public class Tile {
                 float t = item.position;
                 float inverse = 1f - t;
 
-                // Matches the corner sprite: north edge to east edge at
-                // visual rotation 0, then mirrored and rotated like the sprite.
                 float baseX = 0.5f * t * t * t;
                 float baseY = 0.5f * inverse * inverse * inverse;
 
@@ -358,6 +351,13 @@ public class Tile {
 
     public void updateBuilding(World world, float delta) {
         if (!isBuildingAnchor()) return;
+
+        world.markAreaDirty(
+                build.tileX,
+                build.tileY,
+                build.getSize()
+        );
+
         build.update(world, delta);
     }
 }

@@ -9,9 +9,9 @@ public class Soundtracks {
     private static final float MAX_GAME_DELAY = 10f * 60f;
 
     public static Soundtrack
-    // menu
+
     menuTheme1,
-    // game
+
     gameTheme1, gameTheme2, gameTheme3, gameTheme4, gameTheme5, gameTheme6, gameTheme7, gameTheme8, gameTheme9, gameTheme10,
     gameTheme11, gameTheme12, gameTheme13, gameTheme14, gameTheme15, gameTheme16, gameTheme17, gameTheme18, gameTheme19, gameTheme20,
     gameTheme21, gameTheme22;
@@ -25,10 +25,9 @@ public class Soundtracks {
     private Soundtracks() { }
 
     public static void load() {
-        // menu
+
         menuTheme1 = new Soundtrack("audio/soundtracks/menuTheme1.ogg", true);
 
-        // ambient
         gameTheme1 = new Soundtrack("audio/soundtracks/ambient/after-the-crash.ogg", false);
         gameTheme2 = new Soundtrack("audio/soundtracks/ambient/anomaly.ogg", false);
         gameTheme3 = new Soundtrack("audio/soundtracks/ambient/are-we-alone.ogg", false);
