@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'foundustry'
-version = '1.0-SNAPSHOT'
+version = '1.0'
 
 java {
     toolchain {
@@ -33,7 +33,7 @@ sourceSets {
 }
 
 application {
-    mainClass = 'foundustry.game.GameLauncher'
+    mainClass = 'foundustry.core.game.GameLauncher'
 }
 
 repositories {
@@ -41,18 +41,68 @@ repositories {
     maven { url "https://sonatype.org" }
 }
 
-jar {
+tasks.named('jar') {
+    archiveBaseName = 'Foundustry'
+    archiveVersion = ''
+    archiveFileName = 'Foundustry.jar'
+
     manifest {
         attributes(
-                'Main-Class': 'foundustry.game.GameLauncher'
+                'Main-Class': 'foundustry.core.game.GameLauncher'
         )
     }
+
     from {
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
     }
+
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/INDEX.LIST'
 }
 
+def currentJavaHome = file(System.getProperty('java.home'))
+def executableSuffix = System.getProperty('os.name').toLowerCase().contains('windows') ? '.exe' : ''
+def jpackageExecutable = new File(currentJavaHome, "bin/jpackage${executableSuffix}")
+
+tasks.register('preparePackageInput', Sync) {
+    dependsOn tasks.named('jar')
+    from(tasks.named('jar').flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir('package/input'))
+}
+
+tasks.register('packageAppImage', Exec) {
+    dependsOn tasks.named('preparePackageInput')
+
+    def inputDirectory = layout.buildDirectory.dir('package/input').get().asFile
+    def outputDirectory = layout.buildDirectory.dir('package/app').get().asFile
+
+    doFirst {
+        delete(outputDirectory)
+        outputDirectory.mkdirs()
+    }
+
+    commandLine jpackageExecutable,
+            '--type', 'app-image',
+            '--name', 'Foundustry',
+            '--app-version', project.version.toString(),
+            '--input', inputDirectory.absolutePath,
+            '--main-jar', 'Foundustry.jar',
+            '--main-class', 'foundustry.core.game.GameLauncher',
+            '--dest', outputDirectory.absolutePath,
+            '--java-options', '-Dfile.encoding=UTF-8',
+            '--add-modules', 'java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.localedata,jdk.charsets'
+}
+
+tasks.register('windowsZip', Zip) {
+    dependsOn tasks.named('packageAppImage')
+
+    archiveFileName = 'Foundustry-Windows-x64.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+
+    from(layout.buildDirectory.dir('package/app/Foundustry')) {
+        into 'Foundustry'
+    }
+}
 
 dependencies {
     implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
@@ -63,6 +113,4 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop"
     implementation "com.badlogicgames.gdx-video:gdx-video:$gdxVideoVersion"
     implementation "com.badlogicgames.gdx-video:gdx-video-lwjgl3:$gdxVideoVersion"
-    implementation platform('org.mongodb:mongodb-driver-bom:5.11.0')
-    implementation 'org.mongodb:mongodb-driver-sync'
 }

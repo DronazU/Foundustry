@@ -32,11 +32,12 @@ public class GameLauncher extends ApplicationAdapter {
         Events.go(new EventType.GameExitEvent());
     }
 
+
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Foundustry");
 
-        config.setWindowedMode(1920, 1080);
+        config.setFullscreenMode(Lwjgl3ApplicationConfiguration.getDisplayMode());
 
         Events.on(EventType.GameLaunchEvent.class, event -> {
             SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
