@@ -10,13 +10,17 @@ public abstract class UI {
 
     public void update() {
         if (!visible) return;
-        for (UIItem item : items) item.update();
+        for (UIItem item : items) {
+            if (item.isVisible()) item.update();
+        }
         for (UI ui : children) ui.update();
     }
 
     public void render() {
         if (!visible) return;
-        for (UIItem item : items) item.render();
+        for (UIItem item : items) {
+            if (item.isVisible()) item.render();
+        }
         for (UI ui : children) ui.render();
     }
 

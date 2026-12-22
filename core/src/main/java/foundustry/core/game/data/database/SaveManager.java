@@ -12,6 +12,7 @@ import foundustry.types.recipe.Recipe;
 import foundustry.ui.game.Hotbar;
 import foundustry.world.Building;
 import foundustry.world.Chunk;
+import foundustry.world.GameMode;
 import foundustry.world.Tile;
 import foundustry.world.WorldGenerationSettings;
 import foundustry.world.contentRegister.Blocks;
@@ -109,10 +110,14 @@ public class SaveManager implements AutoCloseable {
 
             float oreFrequency = getFloat(document, "oreFrequency", 1f);
             float oreVeinSize = getFloat(document, "oreVeinSize", 1f);
+            GameMode gameMode = GameMode.fromName(
+                    getString(document, "gameMode", GameMode.NORMAL.name())
+            );
 
             WorldGenerationSettings settings = new WorldGenerationSettings(
                     oreFrequency,
-                    oreVeinSize
+                    oreVeinSize,
+                    gameMode
             );
 
             Log.info("World loaded: " + id);
@@ -147,6 +152,7 @@ public class SaveManager implements AutoCloseable {
             putFloat(document, "seed", world.seed);
             putFloat(document, "oreFrequency", settings.oreFrequency);
             putFloat(document, "oreVeinSize", settings.oreVeinSize);
+            putString(document, "gameMode", settings.gameMode.name());
 
             writeJson(savesDirectory.resolve(WORLD_FILE), document);
             Files.deleteIfExists(savesDirectory.resolve(PLAYER_FILE));

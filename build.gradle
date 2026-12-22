@@ -30,6 +30,19 @@ sourceSets {
             srcDirs = ['core/assets']
         }
     }
+    test {
+        java {
+            srcDirs = ['core/src/test/java']
+        }
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
 }
 
 application {
@@ -113,4 +126,7 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop"
     implementation "com.badlogicgames.gdx-video:gdx-video:$gdxVideoVersion"
     implementation "com.badlogicgames.gdx-video:gdx-video-lwjgl3:$gdxVideoVersion"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }

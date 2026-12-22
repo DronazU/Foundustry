@@ -6,6 +6,7 @@ public abstract class UIItem {
     protected float y;
     protected float width;
     protected float height;
+    protected boolean visible = true;
 
     public UIItem(float x, float y, float width, float height) {
         this.x = x;
@@ -24,6 +25,14 @@ public abstract class UIItem {
         this.y = y;
         this.width = width;
         this.height = height;
+    }
+
+    public void setVisible(boolean visible) {
+        this.visible = visible;
+    }
+
+    public boolean isVisible() {
+        return visible;
     }
 
     public abstract void update();

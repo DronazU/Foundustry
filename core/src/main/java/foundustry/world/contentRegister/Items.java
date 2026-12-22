@@ -42,11 +42,11 @@ public class Items {
 
         coal = new Item("coal") {{
             localizedName = "Уголь";
-            description = "Горючее ископаемое. Топливо для печей, бур и других машин.";
+            description = "Горючее ископаемое. Топливо для печей, буров и других машин.";
             inventoryCraftable = false;
             flammability = 0.9f;
             explosiveness = 0.02f;
-            fuelEnergy = 4000;
+            fuelEnergy = 3500;
         }};
         // environment endregion
 

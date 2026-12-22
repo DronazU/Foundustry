@@ -14,6 +14,7 @@ public final class GameFiles {
 
     public static final File SAVES = new File(ROOT, "saves");
     public static final File LOGS = new File(ROOT, "logs");
+    public static final File USERS = new File(ROOT, "users.json");
 
     private GameFiles() {
     }

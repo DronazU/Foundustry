@@ -28,6 +28,7 @@ public class World {
     private final Generator generator;
     private final SaveManager saveManager;
     private final String worldId;
+    private final GameMode gameMode;
 
     private final TileAction updateBuildingAction = tile -> tile.updateBuilding(this, Time.delta);
 
@@ -71,6 +72,9 @@ public class World {
 
         this.worldId = worldId;
         this.saveManager = saveManager;
+        this.gameMode = settings == null || settings.gameMode == null
+                ? GameMode.NORMAL
+                : settings.gameMode;
 
         planHives();
     }
@@ -468,8 +472,7 @@ public class World {
             float y = centerY + MathUtils.sin(angle) * radius;
 
             if (canEnemyStand(x, y, unitSize)) {
-                Biter biter = new Biter(x, y, hive);
-                enemies.add(biter);
+                spawnBiterAt(x, y, hive);
                 return;
             }
         }
@@ -487,12 +490,26 @@ public class World {
                 float y = centerY + MathUtils.sin(angle) * radius;
 
                 if (canEnemyStand(x, y, unitSize)) {
-                    Biter biter = new Biter(x, y, hive);
-                    enemies.add(biter);
+                    spawnBiterAt(x, y, hive);
                     return;
                 }
             }
         }
+    }
+
+    private void spawnBiterAt(float x, float y, Building hive) {
+        Biter biter = new Biter(
+                x,
+                y,
+                hive,
+                gameMode.enemyHealthMultiplier,
+                gameMode.enemySpeedMultiplier
+        );
+        enemies.add(biter);
+    }
+
+    public GameMode getGameMode() {
+        return gameMode;
     }
 
     public void firePlayerShot(

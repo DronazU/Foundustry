@@ -22,6 +22,7 @@ public class Button extends UIItem {
     private static final float TEXT_INSET_X = 20f;
 
     private static final GlyphLayout layout = new GlyphLayout();
+    private static long lastClickFrame = -1L;
 
     private final String text;
     private final TextureRegion icon;
@@ -89,7 +90,10 @@ public class Button extends UIItem {
             setDefaultButtonState();
         }
 
-        if (enabled && hovered && Gdx.input.justTouched() && clickListener != null) {
+        long frameId = Gdx.graphics.getFrameId();
+        if (enabled && hovered && Gdx.input.justTouched()
+                && clickListener != null && lastClickFrame != frameId) {
+            lastClickFrame = frameId;
             Sounds.buttonClick.play();
             clickListener.accept(this);
         }

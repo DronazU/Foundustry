@@ -12,6 +12,7 @@ import foundustry.core.audio.Audio;
 import foundustry.core.audio.Soundtracks;
 import foundustry.core.game.data.GameFiles;
 import foundustry.core.game.data.database.SaveManager;
+import foundustry.core.game.data.database.UserManager;
 import foundustry.graphics.Atlas;
 import foundustry.graphics.Fonts;
 import foundustry.types.Block;
@@ -39,6 +40,7 @@ import java.util.Map;
 public class Game {
     private final Player player;
     private final SaveManager saveManager;
+    private final UserManager userManager;
     private final GameState gameState = new GameState();
 
     private final MainMenu mainMenu;
@@ -88,12 +90,29 @@ public class Game {
                 }
                 return true;
             }
+
+            @Override
+            public boolean keyDown(int keycode) {
+                if (gameState.isMenu() && mainMenu != null) {
+                    return mainMenu.keyDown(keycode);
+                }
+                return false;
+            }
+
+            @Override
+            public boolean keyTyped(char character) {
+                if (gameState.isMenu() && mainMenu != null) {
+                    return mainMenu.keyTyped(character);
+                }
+                return false;
+            }
         });
 
         saveManager = new SaveManager();
         savedWorldData = saveManager.loadWorld();
+        userManager = new UserManager();
 
-        mainMenu = new MainMenu(gameState, savedWorldData != null);
+        mainMenu = new MainMenu(gameState, savedWorldData != null, userManager);
         settingsMenu = new SettingsMenu(gameState, settings);
         newWorldMenu = new NewWorldMenu(gameState);
         pauseMenu = new PauseMenu(gameState, this::saveGame, this::exitToMainMenu);
@@ -125,9 +144,13 @@ public class Game {
             mainMenu.update();
 
             if (gameState.consumeNewWorldRequest()) {
-                gameState.setState(GameState.State.NEW_WORLD_SETTINGS);
+                if (mainMenu.isLoggedIn()) {
+                    gameState.setState(GameState.State.NEW_WORLD_SETTINGS);
+                }
             } else if (gameState.consumeContinueGameRequest()) {
-                continueGame();
+                if (mainMenu.isLoggedIn()) {
+                    continueGame();
+                }
             } else if (gameState.consumeSettingsRequest()) {
                 gameState.openSettings();
             }

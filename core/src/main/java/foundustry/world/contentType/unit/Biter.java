@@ -63,10 +63,21 @@ public class Biter extends GroundUnit {
     private float attackCooldown; /* Time until next attack */
     private float animationTime; /* Animation timer */
     private float walkSoundTimer; /* Time until next footstep sound */
-    private float health = MAX_HEALTH; /* Current biter health */
+    private final float maxHealth; /* Maximum health for this biter */
+    private float health; /* Current biter health */
     private boolean dead; /* True after death */
 
     public Biter(float x, float y, Building hive) {
+        this(x, y, hive, 1f, 1f);
+    }
+
+    public Biter(
+            float x,
+            float y,
+            Building hive,
+            float healthMultiplier,
+            float speedMultiplier
+    ) {
         super("biter");
 
         this.hive = hive;
@@ -76,10 +87,14 @@ public class Biter extends GroundUnit {
         this.rotation = 90f;
         this.walkSoundTimer = MathUtils.random(0f, 0.35f);
 
+        this.maxHealth = MAX_HEALTH * Math.max(0f, healthMultiplier);
+        this.health = this.maxHealth;
+
         float playerSpeed = UnitTypes.constructionDrone != null
                 ? UnitTypes.constructionDrone.speed
                 : 3f * 60f;
-        this.speed = playerSpeed / PLAYER_SPEED_ADVANTAGE;
+        this.speed = playerSpeed / PLAYER_SPEED_ADVANTAGE
+                * Math.max(0f, speedMultiplier);
 
         float hiveSize = hive == null ? 4f : hive.getSize();
         if (hive != null) {
@@ -102,7 +117,7 @@ public class Biter extends GroundUnit {
     }
 
     public float getMaxHealth() {
-        return MAX_HEALTH;
+        return maxHealth;
     }
 
     public boolean isDead() {
